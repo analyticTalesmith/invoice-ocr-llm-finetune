@@ -1,0 +1,789 @@
+% !TEX program = lualatex
+\documentclass[11pt,twoside,openany]{book}
+
+% ---------- Page: US Letter, binding-safe inner margin ----------
+\usepackage[letterpaper,inner=1.1in,outer=1.4in,top=1in,bottom=1.05in,headsep=0.3in,footskip=0.45in]{geometry}
+
+% ---------- Type ----------
+\usepackage{fontspec}
+\usepackage{unicode-math}
+\setmainfont{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Ligatures=TeX,Numbers=OldStyle]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Scale=MatchLowercase]
+\setmonofont{Inconsolatazi4}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,Scale=MatchLowercase]
+\setmathfont{texgyrepagella-math.otf}
+\newfontfamily\linnums{texgyrepagella}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,Numbers=Lining]
+\usepackage{microtype}
+\linespread{1.12}
+\setlength{\parindent}{1.2em}
+
+% ---------- Ink: black, grays, one dark accent (prints in black) ----------
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{ink70}{HTML}{4D4D4D}
+\definecolor{ink40}{HTML}{8C8C8C}
+\definecolor{ink08}{HTML}{F0F0F0}
+\definecolor{accent}{HTML}{1F3F66}
+\color{ink}
+
+% ---------- Structure ----------
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{array}
+\usepackage{pdflscape}
+\usepackage[most]{tcolorbox}
+\usepackage{imakeidx}
+\makeindex[intoc,columns=2,title=Index]
+\usepackage{xurl}
+\usepackage[hidelinks,pdfusetitle,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={Train Small Models, Then Measure Like a Scientist},pdfsubject={A study guide to fine-tuning small open LLMs for business tasks}}
+\urlstyle{tt}
+\newcommand{\link}[2]{\href{#1}{\textcolor{accent}{#2}}}
+
+% Chapter opener: label, title, lede
+\titleformat{\chapter}[display]
+  {\normalfont}
+  {\sffamily\small\bfseries\color{ink70}\MakeUppercase{\chaptertitlename}~\thechapter}
+  {6pt}
+  {\Huge\bfseries\color{ink}}
+  [\vspace{2pt}{\color{ink40}\titlerule[0.6pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{18pt}{6pt}
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+\newcommand{\lede}[1]{{\large\itshape\color{ink70}#1\par}\vspace{14pt}}
+\newcommand{\runin}[1]{\textbf{#1}\quad}
+
+% Running heads: page number outside, chapter on both sides
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{#1}}
+\fancyhead[LE]{\linnums\small\thepage\hspace{1.2em}\color{ink70}\sffamily\footnotesize\MakeUppercase{\leftmark}}
+\fancyhead[RO]{\color{ink70}\sffamily\footnotesize\MakeUppercase{\rightmark}\hspace{1.2em}\color{ink}\rmfamily\linnums\small\thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\linnums\small\thepage}}
+
+% ---------- Callouts: one job each, told apart by label and shape ----------
+\newcommand{\calloutlabel}[1]{{\sffamily\scriptsize\bfseries\color{ink70}\MakeUppercase{#1}}\par\vspace{3pt}}
+% Your project: left rule
+\newtcolorbox{yourproject}{enhanced,breakable,colback=white,frame hidden,boxrule=0pt,sharp corners,
+  borderline west={2.6pt}{0pt}{accent},left=11pt,right=0pt,top=1pt,bottom=1pt,boxsep=0pt,
+  before skip=10pt,after skip=10pt,fontupper=\small,before upper={\calloutlabel{Your project}}}
+% Rule of thumb: full box, square corners
+\newtcolorbox{thumb}{enhanced,colback=white,colframe=ink,boxrule=0.7pt,sharp corners,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,before skip=10pt,after skip=10pt,fontupper=\small,
+  before upper={\calloutlabel{Rule of thumb}}}
+% Disagreement: dashed box
+\newtcolorbox{disagree}{enhanced,breakable,colback=white,frame hidden,boxrule=0pt,sharp corners,
+  borderline={0.7pt}{0pt}{ink,dashed},left=8pt,right=8pt,top=6pt,bottom=6pt,before skip=10pt,after skip=10pt,
+  fontupper=\small,before upper={\calloutlabel{Where sources disagree}}}
+% Stale: light gray field with a heavy top rule
+\newtcolorbox{stale}{enhanced,colback=ink08,frame hidden,boxrule=0pt,sharp corners,
+  borderline north={2.6pt}{0pt}{ink},left=8pt,right=8pt,top=7pt,bottom=6pt,before skip=10pt,after skip=10pt,
+  fontupper=\small,before upper={\calloutlabel{Stale as of late 2026}}}
+
+% ---------- Go deeper: resource entries ----------
+% \resource{title}{url}{who, date}{what it teaches}{level}{why}{cost}{verified}
+\newenvironment{godeeper}{\section*{Go deeper}%
+  \begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\itemsep}{9pt}\setlength{\parsep}{1pt}}}{\end{list}}
+\newcommand{\resource}[8]{\item\begin{minipage}[t]{\linewidth}\raggedright
+  {\bfseries\link{#2}{#1}}\par
+  {\sffamily\footnotesize\color{ink70}#3\ \textperiodcentered\ #5\ \textperiodcentered\ #7\ \textperiodcentered\ #8}\par\vspace{2pt}
+  {\small\textit{Teaches:} #4. \textit{Why read it:} #6}\par
+  {\footnotesize\color{ink70}\url{#2}}\end{minipage}}
+
+% ---------- Self-check ----------
+\newenvironment{selfcheck}[1]{\section*{Self-check}%
+  {\small\itshape\color{ink70}Answer from memory, then check Appendix~C, \hyperref[#1]{answers for this chapter}.\par}\vspace{4pt}
+  \begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=4pt]}{\end{enumerate}}
+
+% Tables
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+\begin{document}
+\frontmatter
+\pagestyle{empty}
+
+% ---------- Title page ----------
+\begin{titlepage}
+\raggedright
+\vspace*{1.4in}
+{\sffamily\small\bfseries\color{ink70}A STUDY GUIDE AND RUNBOOK\par}
+\vspace{14pt}
+{\fontsize{34}{40}\selectfont\bfseries Train Small Models,\\[2pt] Then Measure Like\\[2pt] a Scientist\par}
+\vspace{18pt}
+{\color{ink40}\rule{2.2in}{0.8pt}\par}
+\vspace{16pt}
+{\Large\itshape\color{ink70}Fine-tuning small open LLMs for business tasks:\\ the best resources, the numbers worth remembering,\\ and what to do next at each stage\par}
+\vfill
+{\sffamily\small\color{ink70}
+Compiled from four research strands, December 2026\\
+Written for a learner who has just fine-tuned Qwen3-4B for invoice extraction\par}
+\end{titlepage}
+
+% ---------- How to use this book ----------
+\pagestyle{fancy}
+\chapter*{How to use this book}
+\markboth{How to use this book}{How to use this book}
+\addcontentsline{toc}{chapter}{How to use this book}
+
+\lede{Read it through once in order, then keep it as a reference.}
+
+The book follows the order in which you meet the questions. \textbf{Part~I} decides whether to fine-tune and which model to use. \textbf{Part~II} sets up the measurement and the data, before any training, because they decide whether anything after them can be trusted. \textbf{Part~III} covers training. \textbf{Part~IV} covers shipping. Reference material sits at the back: where sources disagree, a one-page decision runbook, and the self-check answers.
+
+Each chapter ends with a \textbf{Go deeper} list of 2--4 vetted resources and three \textbf{self-check} questions. Four kinds of callout each have one job:
+
+\begin{yourproject}Connects the idea to your Qwen3-4B invoice project.\end{yourproject}
+\begin{thumb}A number or default worth remembering.\end{thumb}
+\begin{disagree}Where credible sources conflict, and how to resolve it.\end{disagree}
+\begin{stale}Something that has changed or gone out of date as of late 2026.\end{stale}
+
+\section*{What ``verified'' means}
+Every resource carries a verification label recording what the research behind this guide actually confirmed. \textbf{Fetched} means the page was opened and its content matched the description. \textbf{Abstract} means only the arXiv abstract page was read. \textbf{Search only} means the title and URL were confirmed through search results but the page was not read in full; treat those claims as provisional. Dates matter because tooling turns over yearly: anything from 2023 is labelled older and kept only for ideas that still hold.
+
+\section*{The short version}
+The best free material for learning to fine-tune small open LLMs for business tasks fits a clear ten-chapter path. Three resources carry it: Maxime Labonne's \emph{LLM Course} for the map, the Hugging Face LLM Course chapter~11 plus the TRL docs for the hands-on stack, and Thinking Machines' ``LoRA Without Regret'' for current adapter practice. Around them sit a few sharp specialist sources: Hamel Husain and Shreya Shankar on evals, Evan Miller on error bars, scikit-learn on leakage, Unsloth on hyperparameters, and llama.cpp on quantization.
+
+The evidence strongly supports what your Qwen3-4B project found. \textbf{On narrow, fixed-format tasks such as extraction, a LoRA fine-tune of a 4--8B model routinely matches or beats frontier models.} LoRA Land measured \textbf{+10 points over GPT-4 on average across 31 tasks} (\link{https://arxiv.org/abs/2405.00732}{Zhao et al.}). The same models lag on open-ended reasoning, broad knowledge and inputs unlike their training data.
+
+Your three problems are not side issues. The test-set leak, the noisy labels and the limited variety of the synthetic data are the main failure modes the literature warns about, and each has a standard fix: grouped splits, confident learning, and mixing real and synthetic data with evaluation only on real held-out data.
+
+The field changed in late 2026. OpenAI's self-serve fine-tuning API shut down on 2026-12-15 (\link{https://developers.openai.com/api/docs/guides/model-optimization}{OpenAI}), TGI is in maintenance mode and torchtune is unmaintained. In practice, ``fine-tuning'' now means open-weight models, the TRL/PEFT or Unsloth stack, and llama.cpp or vLLM for serving. Frontier-vendor terms also restrict using their outputs to train competing models, so a teacher model with a permissive licence is the safer default for distillation.
+
+\section*{The three spine resources}
+Read these first and come back to them; they span almost every chapter.
+
+\begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\itemsep}{9pt}}
+\resource{LLM Course}{https://github.com/mlabonne/llm-course}{Maxime Labonne, GitHub, continuously updated}{three tracks: Fundamentals, ``LLM Scientist'' (SFT, LoRA/QLoRA, DPO/GRPO, evaluation, quantization, merging) and ``LLM Engineer'' (inference, deployment, RAG)}{Beginner to advanced}{the best free curriculum map, with Colab notebooks; use it as the skeleton of your self-study}{Free (the companion \emph{LLM Engineer's Handbook} is paid and optional)}{Fetched}
+\resource{Hugging Face LLM Course, ch.~11: Supervised Fine-Tuning}{https://huggingface.co/learn/llm-course/chapter11/1}{Hugging Face, 2025}{chat templates, SFTTrainer, LoRA via PEFT, merging adapters, evaluation}{Beginner--intermediate}{uses your exact stack (TRL + PEFT); a good way to formalize what you already did by hand}{Free}{Fetched}
+\resource{LoRA Without Regret}{https://thinkingmachines.ai/blog/lora/}{John Schulman et al., Thinking Machines, 2025-09-29}{when LoRA equals full fine-tuning; the learning-rate ratio, which layers to adapt, batch size, rank and capacity, LoRA for RL}{Intermediate}{the most current and practical adapter guidance; it settles several older disputes}{Free}{Fetched}
+\end{list}
+
+\begin{stale}Labonne's notebooks partly date from 2023--2024 (Llama~2, Mistral-7B), so expect TRL API drift. The 2023 DeepLearning.AI short course ``Finetuning Large Language Models'' runs on the Lamini platform and predates current TRL/PEFT, so treat it as a conceptual introduction only (\link{https://www.deeplearning.ai/short-courses/finetuning-large-language-models}{DeepLearning.AI}, search only).\end{stale}
+
+\cleardoublepage
+\tableofcontents
+
+\mainmatter
+\pagestyle{fancy}
+
+% =====================================================================
+\part{Decide}
+% =====================================================================
+
+\chapter{When to fine-tune}
+\lede{Fine-tune for form, not facts, and only once evals exist.}
+
+Every credible source gives the same order. Define success criteria and build an eval. Prompt a strong model, adding few-shot examples. Add retrieval (RAG)\index{RAG} when the gap is missing or fast-changing knowledge. Fine-tune when the gap is behaviour, format or consistency, or when \textbf{cost, latency, privacy or vendor control at volume} push you toward a smaller self-hosted model.
+
+Meta's framework calls fine-tuning ``typically not helpful for injecting new knowledge'' and names five cases where it pays: tone and format (including JSON output), edge cases that prompting can't fix, under-represented or private domains, cost reduction through distillation and shorter prompts, and new abilities such as acting as a judge. Its numbers show how much headroom a narrow task can have: \textbf{Phi-2 financial sentiment went from 34\% to 85\%}, and when starting accuracy is below 50\%, ``a few hundred examples'' gave large gains (\link{https://ai.meta.com/blog/when-to-fine-tune-llms-vs-other-techniques/}{Meta}). The knowledge question is settled empirically: RAG ``consistently outperforms'' unsupervised fine-tuning for both existing and new facts (\link{https://arxiv.org/abs/2312.05934}{Ovadia et al.}).
+
+Anyscale's older Llama-2 case study shows the other side. A fine-tuned 13B went from \textbf{58\% to 98\% on structured extraction (ViGGO) and 42\% to 89\% on SQL}, beating GPT-4 on both, but only from 28\% to 47\% on GSM8k math, where it did not beat GPT-4 (\link{https://www.anyscale.com/blog/fine-tuning-llama-2-a-comprehensive-case-study-for-tailoring-models-to-unique-applications}{Anyscale}).
+
+\begin{disagree}
+The disagreement is about \emph{when it's worth the operational cost}, not \emph{whether it works}. Kyle Corbitt, CEO of a fine-tuning company, says most teams don't need fine-tuning yet. Start with the cheapest model on the quality--cost frontier and fine-tune when a concrete trigger appears, such as a frontier model stuck at 80--90\% success, or a cost or latency limit (\link{https://ai.engineer/talks/the-genai-maturity-curve-or-you-probably-don-t-need-fine-tuning}{Corbitt}). Hamel Husain answers that ``it's impossible to fine-tune effectively without an eval system''. In his view, skeptics mostly build general assistants, and dismissals often come before anyone has built an eval harness (\link{https://hamel.dev/blog/posts/fine_tuning_valuable.html}{Husain}).
+
+Read both, and note the source bias: Predibase, OpenPipe, distil labs and NVIDIA sell small or fine-tuned models, and OpenAI and Anthropic sell API calls. The academic anchors (Ovadia; Bucher \& Martini; Lincoln et al.) are more neutral.
+\end{disagree}
+
+\section{Build versus buy}
+\index{build versus buy}Compare \textbf{cost per completed task, not per token}. Count retries, output length, reasoning tokens and idle GPU time. Corbitt reports a customer for whom o3-mini was cheaper per token yet slightly more expensive overall because of reasoning tokens (\link{https://ai.engineer/talks/the-genai-maturity-curve-or-you-probably-don-t-need-fine-tuning}{Corbitt}). On the self-hosting side, a 2026 contract-extraction study found a domain-trained self-hosted model beat five frontier LLMs (macro F1 0.812) at \textbf{78--97\% lower inference cost} (\link{https://arxiv.org/abs/2605.05532}{Lincoln et al.}, abstract). Privacy often decides the question before cost does.
+
+\begin{yourproject}
+Your DocILE data cannot leave the machine, so a local model is the only option for anything that touches it. Invoice field extraction is the archetypal ``form, not facts'' task, and your statistical tie with Claude Sonnet is consistent with the literature. Your next question is a build-versus-buy one: does a local 4B at zero marginal cost per call, with no data leaving the machine, beat paying for Sonnet at your expected volume?
+\end{yourproject}
+
+\begin{stale}
+OpenAI's model-optimization guide now recommends prompting plus evals, says \textbf{self-serve fine-tuning shut down on 2026-12-15}, and keeps existing fine-tuned models usable only until their base models retire (\link{https://developers.openai.com/api/docs/guides/model-optimization}{OpenAI}). Anthropic's prompt-engineering overview requires success criteria and an empirical test before prompting, and notes that some failing evals are better fixed by switching models than by prompting (\link{https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview}{Anthropic}). Whether Anthropic currently offers any hosted Claude fine-tuning was not confirmed in this research.
+\end{stale}
+
+\begin{godeeper}
+\resource{To fine-tune or not to fine-tune}{https://ai.meta.com/blog/when-to-fine-tune-llms-vs-other-techniques/}{Meta AI, 2024-08-07}{eight deciding questions; five use cases; fine-tuning vs RAG vs in-context learning}{Beginner--intermediate}{the most balanced vendor framework, with numbers}{Free}{Fetched}
+\resource{Is Fine-Tuning Still Valuable?}{https://hamel.dev/blog/posts/fine_tuning_valuable.html}{Hamel Husain, 2024-03-27}{evals first; fine-tuning for syntax, style, rules and DSLs; real case studies}{Beginner--intermediate}{the canonical practitioner case \emph{for} fine-tuning, and why it needs evals}{Free}{Fetched}
+\resource{The GenAI Maturity Curve (or: You Probably Don't Need Fine-Tuning)}{https://ai.engineer/talks/the-genai-maturity-curve-or-you-probably-don-t-need-fine-tuning}{Kyle Corbitt, 2024, 18-minute talk}{concrete triggers to fine-tune; logging production data; inner and outer eval loops}{Intermediate}{an honest counterweight from a fine-tuning vendor}{Free}{Fetched}
+\resource{Model optimization}{https://developers.openai.com/api/docs/guides/model-optimization}{OpenAI docs, current}{the post-shutdown official stance: prompting plus evals}{Beginner}{documents the 2026-12-15 shutdown; read it to see the field move toward open weights}{Free}{Fetched}
+\end{godeeper}
+{\small Chip Huyen's \emph{AI Engineering}, ch.~7 ``Finetuning'' (O'Reilly, 2025), is the best textbook treatment, but it is paid and only its preview was checked (\link{https://oreilly.com/library/view/ai-engineering/9781098166298/ch07.html}{O'Reilly}).\par}
+
+\begin{selfcheck}{ans:ch1}
+\item In what order do the sources say to try approaches, and where does fine-tuning come in?
+\item Why is fine-tuning a poor way to teach a model new facts, and what works better?
+\item Why compare cost per completed task rather than cost per token?
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter{Choosing a model}
+\lede{Pick a recent 4--8B instruct model with a clean licence.}
+
+Bigger bases generally give better fine-tunes, and tiny models gain the most from tuning. The most relevant study for you is a 2026 vendor benchmark. distil labs fine-tuned 15 small models on 9 tasks, with 10,000 teacher-generated examples per task and identical settings (LoRA $r=64$, 4 epochs, LR $5\times10^{-5}$). After fine-tuning, the best average ranks were \textbf{Qwen3-8B (2.33) and Qwen3-4B-Instruct-2507 (3.33)}, with Llama-3.1-8B and Llama-3.2-3B tied at 4.11. The tuned Qwen3-4B matched or beat its \textbf{$\sim$30$\times$ larger GPT-OSS-120B teacher on 8 of 9 tasks} (SQuAD~2.0: 0.71 vs 0.52). The exception was Banking77 (0.89 vs 0.92). The authors flag few runs, wide intervals for some rankings, no summarization, code or multi-turn tasks, and a ``30$\times$ cheaper'' figure extrapolated from model size rather than measured (\link{https://www.distillabs.ai/blog/what-small-language-model-is-best-for-fine-tuning/}{distil labs}). Philipp Schmid's hands-on recipe adds that ``Llama models as small as 1B parameters'' now outperform Llama~2 13B (\link{https://www.philschmid.de/fine-tune-llms-in-2025}{Schmid}).
+
+\section{The late-2026 candidates}
+\index{Qwen3.5}\index{Gemma 4}\index{licences}The \textbf{Qwen3.5 small series} (0.8B/2B/4B/9B; dense, natively multimodal; Apache~2.0; released 2026-03-02) (\link{https://huggingface.co/Qwen/Qwen3.5-0.8B}{HF model card}; \link{https://artificialanalysis.ai/articles/qwen3-5-small-models}{Artificial Analysis}, search only) and \textbf{Gemma~4} (E2B, E4B, 26B MoE, 31B; Apache~2.0 since 2026-04-02). Gemma~4 replaced the custom Gemma licence that restricted earlier releases (\link{https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/}{Google}, search only). Llama~3.x uses Meta's community licence with a 700M monthly-active-user threshold, according to secondary licence guides (\link{https://www.beri.net/article/open-weight-model-licenses-llama-gemma-4-apache-2-0-qwen-gpt-oss-mau-acceptable-use-checklist}{beri.net}, secondary; check the licence text itself).
+
+\begin{thumb}
+For small-data LoRA, \textbf{start from the instruct variant}. The distil labs study and Schmid's recipe both do. Base models make sense mainly for large datasets or continued pretraining.
+\end{thumb}
+
+One vendor snippet reports a Qwen3.5-4B trained to reason before answering scoring 98 on invoice checks, against much lower direct-answer scores (\link{https://www.distillabs.ai/benchmarks/}{distil labs benchmarks}, search only). That claim is worth testing, not trusting.
+
+\begin{yourproject}
+The natural next comparisons are Qwen3.5-4B and Gemma~4 E4B at the same size, and Qwen3-8B or Qwen3.5-9B one size up. Unsloth's published minimum for 8B QLoRA is about \textbf{6~GB of VRAM} (\link{https://unsloth.ai/docs/get-started/beginner-start-here/unsloth-requirements}{Unsloth}), so an 8--9B run on your 8~GB card is tight but plausible.
+\end{yourproject}
+
+\begin{godeeper}
+\resource{What Small Language Model Is Best for Fine-Tuning}{https://www.distillabs.ai/blog/what-small-language-model-is-best-for-fine-tuning/}{distil labs, 2026-03-16}{head-to-head of 15 small models, base vs fine-tuned, against a 120B teacher}{Intermediate}{includes your model (Qwen3-4B-Instruct-2507); the most current comparison}{Free (vendor)}{Fetched}
+\resource{LoRA Land: 310 Fine-tuned LLMs that Rival GPT-4}{https://arxiv.org/abs/2405.00732}{Predibase, 2024-04-29}{10 bases $\times$ 31 tasks; 4-bit LoRA vs GPT-4; multi-LoRA serving}{Intermediate--advanced}{the largest systematic evidence that small fine-tunes win on narrow tasks}{Free}{Abstract}
+\resource{How to fine-tune open LLMs in 2025 with Hugging Face}{https://www.philschmid.de/fine-tune-llms-in-2025}{Philipp Schmid, 2024-12-20}{model and hardware choice, QLoRA vs Spectrum, the full TRL pipeline}{Intermediate}{a complete modern recipe with real numbers}{Free}{Fetched}
+\resource{Qwen3.5-0.8B model card, and the Gemma 4 announcement}{https://huggingface.co/Qwen/Qwen3.5-0.8B}{Qwen and Google, 2026}{current small open families, sizes and licences (Gemma~4: \url{https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/})}{Beginner}{shows what to compare Qwen3-4B against}{Free}{Search only}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch2}
+\item For a few hundred to a few thousand labelled examples, should you start from the base or the instruct variant? When does the other make sense?
+\item What did the distil labs study find for Qwen3-4B-Instruct-2507, and what limits does it state?
+\item Which late-2026 small families are Apache~2.0, and what licence condition does Llama~3.x carry?
+\end{selfcheck}
+
+% =====================================================================
+\part{Measure and prepare}
+% =====================================================================
+
+\chapter{Evaluation comes first}
+\lede{Group splits, paired statistics and error analysis decide whether anything after them can be trusted.}
+
+This chapter comes before data and training because it decides whether anything after it can be trusted. Your training as an I/O psychologist transfers almost directly: reliability, sampling, standard errors and construct validity are the core skills here.
+
+\section{Leakage and splits}
+\index{leakage}\index{splits!grouped}scikit-learn's rule is blunt: ``never call fit on the test data.'' Its demonstration shows feature selection done before splitting reaching \textbf{$\sim$0.76 accuracy on random labels, where chance is $\sim$0.5} (\link{https://scikit-learn.org/stable/common_pitfalls.html}{scikit-learn pitfalls}). When samples come from a shared source, such as one vendor or one template, the i.i.d.\ assumption breaks. Then ``all the samples in the validation fold [must] come from groups that are not represented at all in the paired training fold''.
+
+\begin{thumb}
+Use \texttt{GroupShuffleSplit}\index{GroupShuffleSplit} for a single grouped train/test split, because \texttt{train\_test\_split} cannot handle groups. Use \texttt{GroupKFold}\index{GroupKFold} or \texttt{StratifiedGroupKFold} for cross-validation, and \texttt{TimeSeriesSplit} when time order matters (\link{https://scikit-learn.org/stable/modules/cross_validation.html\#cross-validation-iterators-for-grouped-data}{scikit-learn CV}).
+\end{thumb}
+
+Kapoor and Narayanan show how common this mistake is. They found leakage errors in \textbf{41 papers across 30 fields, affecting 648 papers}, and their taxonomy includes ``test set not drawn from the distribution of interest'' (\link{https://reproducible.cs.princeton.edu/}{Princeton}).
+
+\begin{yourproject}
+Your vendor leak is the textbook grouped-data case. Make vendor (and ideally template and time) the group key. Report the random-split and group-split scores side by side; the gap measures how much the model memorizes vendors. Dedupe teacher or synthetic training data against the test set on entity strings such as vendor names, not only on whole documents.
+\end{yourproject}
+
+\section{Dev versus test}
+\index{dev set}\index{test set}Tune on dev and touch test once. The evals FAQ suggests a \textbf{$\sim$10--20\% / 40--45\% / 40--45\% train/dev/test split with 30--50 pass and 30--50 fail examples in each of dev and test}, and says to suspect overfitting when test scores fall well below dev. Those numbers are for validating LLM judges, not for building fine-tuning data (\link{https://hamel.dev/blog/posts/evals-faq/}{Husain \& Shankar}). The principle carries over anyway: every choice you make after looking at the test set uses it up a little.
+
+\section{Loss is not your metric}
+\index{loss!versus task metrics}Token cross-entropy averages over every output token, including predictable JSON keys. A single wrong digit in an invoice total barely moves the loss but fails exact match on that field. That point is reasoning, not a sourced result.
+
+\begin{disagree}
+The empirical record is mixed. One preprint reports near-zero correlation between validation perplexity and downstream accuracy across post-trained variants (\link{https://arxiv.org/pdf/2506.16029}{EvoLM}, search only). A 2026 preprint finds validation loss does rank quality within matched model/dataset groups (Spearman $-0.38$ to $-0.88$) (\link{https://arxiv.org/pdf/2609.01244}{arXiv 2609.01244}, search only). \textbf{The working rule:} use loss to compare runs within one recipe, and use field-level task metrics to decide anything.
+\end{disagree}
+
+\section{Statistics}
+\index{standard error!clustered}\index{paired comparison}\index{power analysis}Evan Miller's paper is the reference. Compute standard errors with the central limit theorem, $\mathrm{SE}=\sqrt{p(1-p)/n}$. Cluster the SEs when items are correlated. Compare models with paired per-item differences. Run a power analysis before trusting small gaps (\link{https://arxiv.org/html/2411.00640}{Miller}).
+
+\begin{thumb}
+\textbf{Clustered SEs can be more than 3$\times$ naive SEs.} A 0.5 correlation between two models' per-item scores cuts the variance of their difference by a third. \textbf{Detecting a 3-point difference at 80\% power needs $\sim$969 independent items.} At 80\% accuracy and $n=200$, $\mathrm{SE}\approx2.8$ points, so the 95\% CI is about $\pm5.5$ points.
+\end{thumb}
+
+\begin{yourproject}
+A ``statistical tie'' with Sonnet on a few hundred synthetic invoices is consistent with a real gap of several points in either direction. Cluster by document, because fields within an invoice are correlated, and by vendor when several invoices share one. Report the paired difference with its SE. Use a cluster bootstrap for field-level F1, where the CLT formula doesn't apply directly. Paired tests such as McNemar's are standard, but none of the sources reviewed here covered them, so look them up before relying on them.
+\end{yourproject}
+
+\section{Error analysis drives everything}
+\index{error analysis}Spend ``30 minutes manually reviewing 20--50 outputs whenever you make significant changes''. Annotate at least 100 traces and stop at ``theoretical saturation'', when new traces reveal no new failure modes. Prefer code-based checks to LLM judges, and use binary pass/fail labels rather than 1--5 scales (\link{https://hamel.dev/blog/posts/evals-faq/}{Husain \& Shankar}). Shankar's ``criteria drift''\index{criteria drift} result explains why your error taxonomy and label definitions will keep changing as you read outputs: ``grading outputs helps users define criteria'' (\link{https://arxiv.org/abs/2404.12272}{Shankar et al.}).
+
+\begin{godeeper}
+\resource{AI Evals: Everything You Need to Know (evals FAQ)}{https://hamel.dev/blog/posts/evals-faq/}{Husain \& Shankar, updated 2026-11-28}{error analysis, binary labels, judges, splits, review cadence}{Beginner--intermediate}{the most concrete numeric rules for looking at data}{Free}{Fetched}
+\resource{Adding Error Bars to Evals}{https://arxiv.org/abs/2411.00640}{Evan Miller, Anthropic, 2024-11-01}{CLT standard errors, clustering, paired differences, power analysis}{Intermediate}{the standard reference for ``did model A really beat model B?''}{Free}{Fetched}
+\resource{Cross-validation iterators for grouped data, and Common pitfalls}{https://scikit-learn.org/stable/modules/cross_validation.html\#cross-validation-iterators-for-grouped-data}{scikit-learn, living docs}{group, stratified-group and time-series splits; the leakage demonstration (pitfalls page: \url{https://scikit-learn.org/stable/common_pitfalls.html})}{Beginner}{the direct fix for a vendor leak}{Free}{Fetched}
+\resource{Leakage and the Reproducibility Crisis in ML-based Science}{https://reproducible.cs.princeton.edu/}{Kapoor \& Narayanan, 2023 (older)}{an eight-type leakage taxonomy}{Intermediate}{a checklist for auditing your own pipeline}{Free}{Fetched}
+\end{godeeper}
+{\small Eugene Yan's \link{https://eugeneyan.com/writing/evals}{Task-Specific LLM Evals that Do \& Don't Work} argues for precision/recall and ROC curves over n-gram or embedding similarity for extraction and classification. It is highly relevant, but was checked through search only.\par}
+
+\begin{selfcheck}{ans:ch3}
+\item Why does a random split overstate accuracy when invoices share vendors, and which scikit-learn tools fix it?
+\item At 80\% accuracy on 200 test items, roughly how wide is the 95\% confidence interval? About how many items do you need to detect a 3-point difference?
+\item Why can training loss keep falling while field-level accuracy doesn't move?
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter{Data}
+\lede{Start with hundreds, curate hard, and never let synthetic data replace real data.}
+
+\section{How much}
+\index{data!how much}No source gives a universal number for extraction. OpenAI's now-archived guide said to start with \textbf{50 well-crafted examples} and expect improvement at 50--100 (\link{https://developers.openai.com/api/docs/guides/supervised-fine-tuning}{OpenAI SFT guide}). LIMA\index{LIMA} reached GPT-4-competitive answers in 43\% of comparisons from \textbf{1,000 curated examples}, arguing that ``almost all knowledge\ldots{} is learned during pretraining'' (\link{https://arxiv.org/abs/2305.11206}{LIMA}). But LIMA used a 65B model on general instructions. Small models start with less capability and may need more data. Raschka found that 1k LIMA examples matched or beat 50k Alpaca examples in his LoRA runs (\link{https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms}{Raschka}).
+
+\begin{thumb}
+Run a \textbf{learning curve}\index{learning curve}: train on 100, 250, 500 and 1,000 examples and plot task accuracy with CIs. When the curve flattens, diversity and label quality are the next levers, not volume.
+\end{thumb}
+
+\section{Synthetic data and teacher labels}
+\index{synthetic data}\index{model collapse}The standard pattern is teacher generation or labelling, then filtering with code assertions, then human review. Self-Instruct is the original recipe (\link{https://arxiv.org/abs/2212.10560}{Wang et al.}, abstract). Moritz Laurer's worked example had Mixtral-8x7B label 1,811 sentences, then trained a $\sim$0.13B RoBERTa student to \textbf{94\% accuracy, matching the teacher with chain-of-thought, in under 15 minutes for under \$1}. He also documented errors in the teacher's labels (\link{https://huggingface.co/blog/synthetic-data-save-costs}{Laurer}).
+
+\begin{disagree}
+On model collapse, read the two papers as a pair. Shumailov et al.\ show recursive training on generated data erases the tails of the distribution (\link{https://arxiv.org/abs/2305.17493}{arXiv 2305.17493}). Gerstgrasser et al.\ show collapse happens when synthetic data \emph{replaces} real data, and is avoided when the two \emph{accumulate} together (\link{https://arxiv.org/abs/2404.01413}{arXiv 2404.01413}).
+\end{disagree}
+
+\begin{yourproject}
+The variety limit you hit in your invoice generator is the ``tails vanish'' problem in miniature. The literature points to the same remedies: keep real data in the mix, measure near-duplicate rates, add variety deliberately (layouts, OCR noise, languages, edge-case values), and \textbf{evaluate only on real held-out documents}, so that the gap between synthetic and real data shows up instead of hiding.
+\end{yourproject}
+
+\section{Licensing of teacher outputs}
+\index{licences!teacher outputs}OpenAI's terms forbid using output ``to develop models that compete with OpenAI'' (\link{https://openai.com/policies/row-terms-of-use/}{OpenAI Terms}). Anthropic's Commercial Terms D.4 bar using the services ``to train competing AI models \ldots{} except as expressly approved'' (\link{https://www.anthropic.com/legal/commercial-terms}{Anthropic}). Whether a narrow in-house extractor ``competes'' is a legal question these sources don't settle. Apache-licensed open-weight teachers avoid the question (\link{https://huggingface.co/blog/synthetic-data-save-costs}{Laurer}).
+
+\begin{yourproject}
+The DocILE restriction settles it independently: any teacher labelling of DocILE content has to run locally.
+\end{yourproject}
+
+\section{Labels and noise}
+\index{label noise}\index{confident learning}\index{cleanlab}LLM pre-labelling plus human review (distilabel $\to$ Argilla) is the documented low-cost workflow (\link{https://huggingface.co/blog/sdiazlor/custom-text-classifier-ai-human-feedback}{HF/Argilla}, search only). Confident learning estimates how noisy labels relate to true labels and ranks the likely errors (\link{https://arxiv.org/abs/1911.00068}{Northcutt et al.}). cleanlab's \texttt{find\_label\_issues} needs \textbf{out-of-sample predicted probabilities from cross-validation} (\link{https://docs.cleanlab.ai/stable/tutorials/clean_learning/text.html}{cleanlab tutorial}).
+
+For field extraction, the practical version is to train on $k-1$ folds, predict the held-out fold, and hand-review every field where a confident model disagrees with the gold label. Two cautions follow from the sources, but neither is quantified there. If the same model family pre-labels, teaches and judges, its systematic errors become ground truth. And reviewers shown pre-filled labels tend to accept them. Keep a blind, human-labelled subset as an anchor.
+
+\begin{godeeper}
+\resource{Synthetic data: save money, time and carbon with open source}{https://huggingface.co/blog/synthetic-data-save-costs}{Moritz Laurer, Hugging Face, 2024-02-16}{teacher labels to a small student; cost; validating labels; licence}{Beginner--intermediate}{a complete teacher--student example with honest caveats}{Free}{Fetched}
+\resource{Is Model Collapse Inevitable?}{https://arxiv.org/abs/2404.01413}{Gerstgrasser et al., 2024; read with Shumailov et al., The Curse of Recursion (\url{https://arxiv.org/abs/2305.17493})}{replacing vs accumulating synthetic data}{Intermediate}{the pair answers ``how much synthetic data is safe?''}{Free}{Abstract}
+\resource{Text Classification with Noisy Labels}{https://docs.cleanlab.ai/stable/tutorials/clean_learning/text.html}{cleanlab, living docs}{out-of-fold probabilities and \texttt{find\_label\_issues}; theory in Confident Learning (\url{https://arxiv.org/abs/1911.00068})}{Beginner}{hands-on noise detection}{Free}{Fetched}
+\resource{LIMA: Less Is More for Alignment}{https://arxiv.org/abs/2305.11206}{Zhou et al., 2023 (older)}{1k curated examples suffice for instruction-following}{Intermediate}{the canonical quality-over-quantity citation (read its limits)}{Free}{Abstract}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch4}
+\item What experiment replaces guessing how much data you need, and what does a flat curve tell you?
+\item What is the difference between replacing real data with synthetic data and accumulating them, and why does it matter?
+\item How would you find likely label errors in a field-extraction dataset?
+\end{selfcheck}
+
+% =====================================================================
+\part{Train}
+% =====================================================================
+
+\chapter{LoRA, QLoRA and DoRA}
+\lede{LoRA on all layers at about 10$\times$ the full fine-tuning learning rate matches full fine-tuning.}
+
+\index{full fine-tuning}\textbf{Full fine-tuning} updates every weight. A 4B model needs roughly 16~GB just for bf16 weights before optimizer state, so it cannot run on 8~GB. \index{LoRA}\textbf{LoRA} freezes the base and learns a low-rank update scaled by $\alpha/r$. \index{QLoRA}\textbf{QLoRA} keeps the frozen base in 4-bit NF4, adds double quantization and paged optimizers, and fine-tuned a 65B model on one 48~GB GPU (\link{https://arxiv.org/abs/2305.14314}{Dettmers et al.}).
+
+\begin{thumb}
+QLoRA trades speed for memory. In Raschka's controlled runs it cut memory \textbf{from 21.33~GB to 14.18~GB ($-33$\%)} but raised training time \textbf{from 1.85~h to 2.79~h ($+39$\%)} (\link{https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms}{Raschka}). Unsloth puts QLoRA at about 4$\times$ less VRAM than 16-bit LoRA, with 16-bit ``slightly faster and slightly more accurate'' (\link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}).
+\end{thumb}
+
+\index{DoRA}\textbf{DoRA} splits each weight into magnitude and direction and applies LoRA to the direction. It ``consistently outperforms LoRA'' with no added inference cost, and in PEFT it is one flag (\texttt{use\_dora=True}) (\link{https://arxiv.org/abs/2402.09353}{Liu et al.}). Its gains were not independently checked here. rsLoRA ($\alpha/\sqrt{r}$ scaling) and LoRA+ (higher LR for B) are minor variants. Thinking Machines could not beat tuned defaults with LoRA+ (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines}).
+
+\section{Does LoRA match full fine-tuning?}
+\begin{disagree}
+``LoRA Learns Less and Forgets Less'' found LoRA ``substantially underperforms'' full FT on code and math, in both instruction tuning ($\sim$100K pairs) and continued pretraining (20B tokens). It also found LoRA forgets less and that full FT learns updates of \textbf{10--100$\times$ higher rank} (\link{https://arxiv.org/abs/2405.09673}{Biderman et al.}). A year later, ``LoRA Without Regret'' found LoRA \textbf{performs the same as full FT on small-to-medium SFT datasets}, provided it is applied to all layers, especially the MLP, and given an LR about \textbf{10$\times$} the full-FT LR (fitted ratio 9.8$\times$ across 14 Llama and Qwen models). LoRA falls behind only when it runs out of capacity (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines}).
+
+\textbf{How they fit together:} Biderman's gap comes from low ranks, attention-heavy configurations and continued-pretraining-scale data. For a business SFT dataset of thousands of examples, the 2025 guidance applies.
+\end{disagree}
+
+\begin{thumb}
+\index{target modules}Layer choice matters more than rank: \textbf{attention-only LoRA underperforms MLP-only}, and adding attention to MLP adds nothing (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines}). Raschka's switch from attention-only to all layers raised trainable parameters from 4.19M to 20.28M and ``noticeably'' improved results.
+\end{thumb}
+
+\begin{godeeper}
+\resource{LoRA Without Regret}{https://thinkingmachines.ai/blog/lora/}{Thinking Machines, 2025}{the LR ratio, layers, batch size, capacity, RL at rank 1}{Intermediate}{the current consensus}{Free}{Fetched}
+\resource{QLoRA: Efficient Finetuning of Quantized LLMs}{https://arxiv.org/abs/2305.14314}{Dettmers et al., 2023 (foundational)}{NF4, double quantization, paged optimizers}{Intermediate}{explains exactly what your 4-bit run did}{Free}{Fetched}
+\resource{Practical Tips for Finetuning LLMs Using LoRA}{https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms}{Sebastian Raschka, 2023-11-19 (older)}{hundreds of controlled LoRA/QLoRA ablations with memory and time}{Beginner--intermediate}{concrete numbers you can reason from}{Free}{Fetched}
+\resource{LoRA Learns Less and Forgets Less}{https://arxiv.org/abs/2405.09673}{Biderman et al., TMLR 2024}{learning vs forgetting; how to measure retention}{Intermediate--advanced}{the necessary counterpoint, and the method for measuring forgetting}{Free}{Fetched}
+\end{godeeper}
+{\small Skip Lightning AI's ``LoRA insights'': its URL now redirects and did not render. Raschka's post above is the same author's stable version.\par}
+
+\begin{selfcheck}{ans:ch5}
+\item Why can't you fully fine-tune a 4B model on an 8~GB card?
+\item How do ``LoRA Learns Less and Forgets Less'' and ``LoRA Without Regret'' fit together?
+\item What did QLoRA cost and save in Raschka's controlled runs?
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter{SFT, preference tuning, RL and distillation}
+\lede{SFT covers extraction; preference tuning, RL and distillation are next-stage tools.}
+
+\section{Instruction tuning and continued pretraining}
+\index{SFT}\index{loss masking}\textbf{Instruction tuning (SFT)} on prompt$\to$answer pairs teaches format and behaviour, and it is what extraction needs. In TRL, prompt-completion datasets compute loss on the completion only by default, and \texttt{assistant\_only\_loss=True} handles conversational data. TRL auto-patches Qwen3's chat template to support it (\link{https://huggingface.co/docs/trl/main/en/sft_trainer}{TRL SFT docs}). Unsloth says completion-only loss ``can add about 1\% accuracy'' (\link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}).
+
+\index{continued pretraining}\textbf{Continued pretraining} on raw domain text adds vocabulary and knowledge, but it needs far more data and is where LoRA is weakest (\link{https://arxiv.org/abs/2405.09673}{Biderman et al.}). It is rarely worth it for extraction.
+
+\begin{disagree}
+If you try continued pretraining, Unsloth adds \texttt{embed\_tokens} and \texttt{lm\_head} to the trained modules, with an embedding LR 2--10$\times$ lower (\link{https://unsloth.ai/docs/basics/continued-pretraining}{Unsloth CPT}, search only). One paper used a \emph{higher} embedding LR for newly initialized tokens (\link{https://arxiv.org/pdf/2408.11294}{RedWhale}), so this point is unsettled.
+\end{disagree}
+
+\section{Preference tuning and RL}
+\index{preference tuning}\index{DPO}\index{KTO}\index{ORPO}\textbf{Preference tuning} (DPO, IPO, KTO, ORPO) teaches a choice between acceptable outputs. Use it when you have human corrections or thumbs-up/down data. Hugging Face's study found the best $\beta$ varied by model (0.01 to 0.6). It called DPO the most robust, and KTO attractive because it needs no paired data. A later addendum says a bug fix brought IPO level with DPO (\link{https://huggingface.co/blog/pref-tuning}{HF pref-tuning}).
+
+\index{GRPO}\textbf{RL with verifiable rewards (GRPO)} suits tasks with an automatic checker, and exact-match invoice fields are a natural fit. Thinking Machines shows LoRA matches full FT in RL \textbf{even at rank~1}, because policy-gradient RL absorbs only about one bit of information per episode (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines}).
+
+\begin{thumb}
+Use an LR around \textbf{$5\times10^{-6}$ for DPO/GRPO} versus \textbf{$2\times10^{-4}$ for LoRA SFT} (\link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}).
+\end{thumb}
+
+\section{Distillation}
+\index{distillation}\index{GKD}Distillation comes in two forms. \emph{Offline} (sequence-level) distillation is a teacher labelling data followed by ordinary SFT; it works with any teacher, including an API. \emph{On-policy} distillation (GKD) trains the student on its own samples against the teacher's token distribution. In TRL, \texttt{lmbda} sets the on-policy fraction and \texttt{beta} interpolates between forward and reverse KL. The trainer sits under \texttt{trl.experimental} and needs a same-tokenizer teacher that runs locally (\link{https://huggingface.co/docs/trl/main/en/gkd_trainer}{TRL GKD docs}).
+
+\begin{yourproject}
+A Qwen3 teacher large enough to help won't fit beside the student on 8~GB. Offline distillation from a local teacher is the practical route, and the DocILE rule requires it anyway.
+\end{yourproject}
+
+\begin{godeeper}
+\resource{TRL SFT Trainer docs}{https://huggingface.co/docs/trl/main/en/sft_trainer}{Hugging Face, living docs}{dataset formats, loss masking, packing, PEFT, continuing an adapter, defaults}{Beginner--intermediate}{the reference for the tool you already use}{Free}{Fetched}
+\resource{Preference Tuning LLMs with Direct Preference Optimization Methods}{https://huggingface.co/blog/pref-tuning}{Hugging Face, 2024-01-18}{DPO vs IPO vs KTO; $\beta$ sweeps}{Intermediate}{real numbers showing hyperparameters are model-specific}{Free}{Fetched}
+\resource{TRL GKD Trainer docs}{https://huggingface.co/docs/trl/main/en/gkd_trainer}{Hugging Face, living docs}{on-policy distillation knobs and theory}{Intermediate}{runnable distillation with clear explanations of each knob}{Free}{Fetched}
+\resource{LLM Course: ``Preference alignment'' and ``Post-training datasets''}{https://github.com/mlabonne/llm-course}{Maxime Labonne}{DPO, GRPO and PPO; synthetic data, rejection sampling, deduplication}{Beginner to advanced}{curated links, including hands-on ORPO and DPO notebooks}{Free}{Fetched}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch6}
+\item What kind of tuning does invoice extraction need, and what does completion-only loss do?
+\item When would GRPO suit invoice extraction, and what LoRA rank is enough for RL?
+\item What is the difference between offline and on-policy distillation, and which is practical on your setup?
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter{Two-stage training and forgetting}
+\lede{Two-stage training works if you measure both stages and replay a slice.}
+
+\index{two-stage training}Your design (a broad stage on real data, then a short target-like stage at half the LR) is a standard pattern, and TRL supports it directly. Load the adapter with \texttt{AutoPeftModelForCausalLM.from\_pretrained(path, is\_trainable=True)} and pass it to SFTTrainer without a \texttt{peft\_config} (\link{https://huggingface.co/docs/trl/main/en/sft_trainer}{TRL SFT docs}).
+
+\index{catastrophic forgetting}The risk is \textbf{catastrophic forgetting}. Luo et al.\ found it ``generally observed'' in 1B--7B models during continual instruction tuning, growing more severe with scale in that range, and reduced by general instruction tuning beforehand (\link{https://arxiv.org/abs/2308.08747}{Luo et al.}). LoRA itself is a strong regularizer. It forgets less than weight decay or dropout, and preserves out-of-domain performance better than full FT (\link{https://arxiv.org/abs/2405.09673}{Biderman et al.}). Raschka saw arithmetic ability drop after LoRA on a dataset with no arithmetic, and advises including examples of every task you care about (\link{https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms}{Raschka}). \index{replay}Recent preprints report that ``even minimal replay significantly stabilizes'' LoRA continual learning (\link{https://arxiv.org/html/2603.09892v1}{arXiv 2603.09892}, search only).
+
+\begin{thumb}
+Two cheap post-hoc fixes for overfitting or forgetting: scale alpha by about 0.5 at inference, or average the adapted weights with the base (\link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}).
+\end{thumb}
+
+\section{Measuring it}
+No authoritative source gives a numeric stage-2 LR ratio or replay fraction. Your 0.5$\times$ LR is a reasonable experiment, not a rule, and so is a 10--30\% replay mix. The measurement protocol follows from Biderman:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item Freeze a stage-1 eval set and a stage-2 eval set.
+\item Score the base model, the model after stage~1 and the model after stage~2 on both.
+\item A drop on the stage-1 set after stage~2 is forgetting. A stage-2 gain with a stable stage-1 score is successful specialization.
+\end{enumerate}
+
+Alternatives, in rising cost: fewer stage-2 steps, replay, separate adapters per stage, or merging the stage-1 adapter into the base and training a fresh one.
+
+\begin{yourproject}
+Your runs 3 and 4 continued run~1's DocILE adapter at half the learning rate, and were scored only on 03's invoices. Scoring them on the DocILE dev set as well would show whether the second stage cost any DocILE skill, which is the forgetting check above.
+\end{yourproject}
+
+\begin{godeeper}
+\resource{An Empirical Study of Catastrophic Forgetting in LLMs During Continual Fine-tuning}{https://arxiv.org/abs/2308.08747}{Luo et al., v5 January 2025}{forgetting across 1B--7B models}{Intermediate}{covers your exact model-size range}{Free}{Fetched}
+\resource{TRL SFT docs: ``Train adapters with PEFT''}{https://huggingface.co/docs/trl/main/en/sft_trainer}{Hugging Face, living docs}{continuing a PeftModel}{Beginner}{exactly your stage-2 code path}{Free}{Fetched}
+\resource{Unsloth LoRA Hyperparameters Guide (overfitting section)}{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth, undated living docs}{alpha scaling and weight averaging}{Beginner}{cheap post-hoc knobs}{Free}{Fetched}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch7}
+\item How do you continue training an existing adapter in TRL?
+\item Describe the protocol for detecting catastrophic forgetting after a second stage.
+\item List the mitigations for forgetting, from cheapest to most expensive.
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter{Hyperparameters and the experiment loop}
+\lede{Start from $2\times10^{-4}$, $r=16$, all linear layers, then change one thing per run.}
+
+\index{hyperparameters}The defaults are well attested. Every row in the table below comes from the cited sources.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.15in}>{\raggedright\arraybackslash}p{1.45in}L@{}}
+\toprule
+\textbf{Knob} & \textbf{Start here} & \textbf{Notes and disagreements}\\
+\midrule
+\endhead
+\index{learning rate}LR, LoRA/QLoRA SFT & \textbf{$2\times10^{-4}$} (\link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}; \link{https://www.philschmid.de/fine-tune-llms-in-2025}{Schmid}); $\sim1\times10^{-4}$ per TRL's tip & \textbf{TRL's SFTConfig default of $2\times10^{-5}$ is meant for full FT and is $\sim$10$\times$ too low for adapters} (\link{https://huggingface.co/docs/trl/main/en/sft_trainer}{TRL}). Optimal LR shifts $<$2$\times$ from $r=4$ to $r=512$ (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines})\\
+LR, DPO/GRPO & $5\times10^{-6}$ & \link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}\\
+\index{rank}Rank $r$ & 16--32 & Raise it when a low-rank run plateaus above a higher-rank run late in training; that pattern signals a capacity limit (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines})\\
+\index{alpha}Alpha & $r$ or $2r$ & Sources disagree: $2r$ (Unsloth, Labonne), $r$ (Schmid), fixed 32 (Thinking Machines), $0.5r$ best at $r=256$ (Raschka). $\alpha/r$ and LR are coupled, so changing $\alpha$ is changing the LR\\
+Targets & All linear (q, k, v, o, gate, up, down) & MLP layers are essential (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines})\\
+\index{epochs}Epochs & 1--3 & Raschka found 2 epochs worse than 1; Schmid's 3 beat 1. Let early stopping on eval loss decide\\
+Effective batch & 8--16 & LoRA tolerates large batches worse than full FT (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines})\\
+Warmup / schedule & 5--10\%; linear or cosine & Raschka: the schedule matters little with AdamW\\
+Weight decay / dropout & 0.01 / 0--0.1 & \link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}\\
+Seq length / packing & Size \texttt{max\_length} to your longest examples; packing on (TRL ``bfd'') & The main throughput lever on 8~GB\\
+\bottomrule
+\end{xltabular}}
+
+\section{Reading the curves}
+\index{overfitting}Unsloth treats training loss \textbf{below $\sim$0.2} as an overfitting sign. That threshold depends on the task and on loss masking, and with answer-only JSON it is a weak heuristic. The usual fixes are a lower LR, fewer epochs, more weight decay or dropout, early stopping, or more and better data. For underfitting: a higher LR on short runs, more epochs while watching validation, higher rank, or more relevant data (\link{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth}). TRL logs \texttt{grad\_norm} (spikes mean instability), \texttt{entropy} (collapse means overconfidence) and \texttt{mean\_token\_accuracy} (\link{https://huggingface.co/docs/trl/main/en/sft_trainer}{TRL}). Raschka found runs very consistent across seeds, so one- or two-point differences \emph{may} be real. Confirm them with repeats and the paired statistics from Chapter~3.
+
+\begin{yourproject}
+Your answer-only JSON loss fell to about 0.03 on DocILE and close to zero on 03's invoices, so the 0.2 heuristic says nothing useful here. Dev loss and field accuracy on held-out layouts are what chose your epochs.
+\end{yourproject}
+
+\section{The loop}
+\index{experiment loop}Data quality beats hyperparameter tuning: ``Always prioritize data quality over parameter optimization'' (\link{https://github.com/mlabonne/llm-course}{Labonne}). Each iteration should run in this order:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+\item Error analysis on dev outputs.
+\item A per-field failure table.
+\item One change aimed at the biggest failure category.
+\item Retrain.
+\item A paired comparison on dev.
+\end{enumerate}
+
+For your setup, a sensible hyperparameter sequence is: confirm all-linear targets, sweep LR at $1\times10^{-4}$/$2\times10^{-4}$/$4\times10^{-4}$, try $r=32$ only if eval loss plateaus, let early stopping choose epochs, and only then try DoRA.
+
+\begin{godeeper}
+\resource{Unsloth LoRA Hyperparameters Guide}{https://unsloth.ai/docs/get-started/fine-tuning-llms-guide/lora-hyperparameters-guide}{Unsloth, living docs}{defaults for every knob; overfitting and underfitting fixes}{Beginner}{the most complete single page of starting values}{Free}{Fetched}
+\resource{LoRA Without Regret}{https://thinkingmachines.ai/blog/lora/}{Thinking Machines, 2025}{why the LR ratio and layer choice matter more than rank}{Intermediate}{explains the reasoning behind the defaults}{Free}{Fetched}
+\resource{Practical Tips for Finetuning LLMs Using LoRA}{https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms}{Sebastian Raschka, 2023 (older)}{seed consistency, epochs, schedules, alpha at high rank}{Beginner--intermediate}{controlled ablations to calibrate your expectations}{Free}{Fetched}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch8}
+\item Why is TRL's default learning rate a trap for LoRA runs?
+\item Training loss is falling and eval loss is rising. What is happening, and what do you change?
+\item What are the five steps of one iteration of the experiment loop?
+\end{selfcheck}
+
+% =====================================================================
+\part{Ship}
+% =====================================================================
+
+\chapter{Quantization, serving and cascades}
+\lede{Serve at Q5\_K\_M or Q8\_0, and escalate to the frontier only on low confidence.}
+
+\section{Quantization for inference}
+\index{quantization}\index{GGUF}Quantization for inference is a different step from QLoRA's training-time NF4. On llama.cpp's LLaMA-3-8B scoreboard:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}lllL@{}}
+\toprule
+\textbf{Quant} & \textbf{Mean KLD} & \textbf{Same top token} & \textbf{Reading}\\
+\midrule
+\index{Q8\_0}Q8\_0 & 0.0014 & 97.7\% & Effectively lossless\\
+\index{Q5\_K\_M}Q5\_K\_M & 0.011 & not reported & Close to lossless\\
+\index{Q4\_K\_M}Q4\_K\_M & 0.031 (0.028 with imatrix) & 91.9\% & The common sweet spot, with real loss\\
+Q2\_K & 0.445 & 71.1\% & Steep loss below 4 bits\\
+\bottomrule
+\end{tabularx}}
+\par\smallskip{\footnotesize Source: \link{https://github.com/ggml-org/llama.cpp/blob/master/tools/perplexity/README.md}{llama.cpp perplexity README}. KLD is the KL divergence from the 16-bit model's token distribution.\par}
+
+\index{imatrix}Always quantize from 16- or 32-bit, because requantizing ``can severely reduce quality'' (\link{https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md}{llama.cpp quantize README}). Fine-tunes can be more fragile under quantization than generic perplexity suggests; no 2025--2026 study measures this for small fine-tuned models, which is an evidence gap. For GPU serving formats, a large study found FP8 ``effectively lossless'', INT8 within 1--3\%, and INT4 weight-only ``more competitive than expected'' (\link{https://arxiv.org/abs/2411.02355}{Kurtic et al.}, search only).
+
+\begin{yourproject}
+Scaled from those figures, your 4B is about 4.3~GB at Q8\_0 and 2.5~GB at Q4\_K\_M. Both fit in 8~GB, so there is little reason to go below Q5\_K\_M. Rerun your field-level eval at F16, Q8\_0, Q5\_K\_M and Q4\_K\_M, and build the imatrix from in-domain text.
+\end{yourproject}
+
+\section{Serving}
+\index{Ollama}\index{llama.cpp}\index{vLLM}Ollama, llama-server and LM Studio (all GGUF on llama.cpp) suit a single user on a consumer card. llama-server adds JSON-schema-constrained output and runtime \texttt{-{}-lora} adapters (\link{https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md}{llama.cpp server}, not checked). vLLM and SGLang are for concurrency and multi-adapter serving. vLLM serves many LoRAs on one base (\texttt{-{}-enable-lora}, \texttt{max\_loras}, \texttt{max\_lora\_rank}). Note one documented limitation: enabling \texttt{lm\_head} LoRA disables \texttt{prompt\_logprobs} for the whole deployment (\link{https://github.com/vllm-project/vllm/blob/main/docs/features/lora.md}{vLLM LoRA docs}).
+
+\begin{stale}
+\index{TGI}\textbf{TGI is in maintenance mode}, and its README recommends vLLM, SGLang, llama.cpp or MLX instead (\link{https://raw.githubusercontent.com/huggingface/text-generation-inference/main/README.md}{TGI README}, search only). Ignore older tutorials built on it.
+\end{stale}
+
+\section{Capability and cascades}
+\index{cascade}\index{router}Small fine-tunes win on narrow structured tasks. They lose on open-ended reasoning and broad knowledge, and their gains ``may not carry to out-of-domain inputs'' (\link{https://ai.engineer/talks/the-genai-maturity-curve-or-you-probably-don-t-need-fine-tuning}{Corbitt}; \link{https://www.anyscale.com/blog/fine-tuning-llama-2-a-comprehensive-case-study-for-tailoring-models-to-unique-applications}{Anyscale}). NVIDIA argues small models should be the default for repetitive agentic subtasks, with mixed systems where general ability is needed (\link{https://arxiv.org/html/2506.02153v2}{Belcak et al.}, search only).
+
+That leads to routing. FrugalGPT's cascade with a learned answer scorer matched GPT-4 at \textbf{up to 98\% lower cost} (\link{https://arxiv.org/abs/2305.05176}{Chen et al.}). RouteLLM's routers, which decide before generation, kept 95\% of GPT-4 quality at \textbf{35--85\% lower cost}, with only \textbf{26\% of calls going to GPT-4} in one configuration (\link{https://lmsys.org/blog/2024-07-01-routellm/}{LMSYS}).
+
+\begin{disagree}
+The 2026 view is that cascades pay off only when the confidence signal separates right from wrong answers well. A lightweight pre-generation router can beat a cascade because a cascade always pays for the small model first (\link{https://arxiv.org/abs/2605.06350}{Bouchard}, search only). That argument assumes the small model costs money. Your local 4B costs only latency, which tilts the trade-off toward cascades; this is an inference, not a measured result.
+\end{disagree}
+
+\begin{thumb}
+For extraction, the cheapest escalation signals are \textbf{JSON-schema failure}, a \textbf{low minimum token probability on a field}, and \textbf{disagreement across a few samples}. Verbalized confidence is weakest. Calibrate the threshold on held-out data by plotting accuracy against escalation rate.
+\end{thumb}
+
+\begin{godeeper}
+\resource{llama.cpp perplexity README}{https://github.com/ggml-org/llama.cpp/blob/master/tools/perplexity/README.md}{ggml-org, living docs}{KLD and perplexity per quant, and how to measure your own}{Intermediate}{the primary quality-loss data, plus the measuring tool}{Free}{Fetched}
+\resource{vLLM: LoRA Adapters}{https://github.com/vllm-project/vllm/blob/main/docs/features/lora.md}{vLLM project, living docs}{multi-LoRA serving knobs and limits}{Intermediate}{the production path for many adapters on one base}{Free}{Fetched}
+\resource{RouteLLM}{https://lmsys.org/blog/2024-07-01-routellm/}{LMSYS, 2024-07-01; then FrugalGPT, Chen et al., 2023 (\url{https://arxiv.org/abs/2305.05176})}{routers vs cascades; cost--quality curves}{Beginner--intermediate}{the two foundational designs for local-plus-frontier systems}{Free}{Fetched}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch9}
+\item Which quantization would you ship for a 4B model on an 8~GB card, and why not Q4\_K\_M by default?
+\item What is the difference between a router and a cascade, and why does a local model tilt the choice?
+\item Name the three cheapest escalation signals for extraction, and how to set the threshold.
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter{Tooling}
+\lede{TRL and PEFT to learn the primitives, Unsloth to get the most from 8~GB.}
+
+\index{TRL}\index{PEFT}TRL + PEFT is the reference API that the other frameworks wrap, so your stack was a sound choice for learning. \index{Unsloth}\textbf{Unsloth} is the consensus fastest, lowest-memory option on a single GPU. Its built-in GGUF export replaces your manual merge $\to$ convert $\to$ quantize steps.
+
+\begin{thumb}
+Unsloth's minimum QLoRA VRAM: \textbf{3.5~GB for 3B, 6~GB for 8B, 8.5~GB for 14B}. It runs natively on Windows without WSL, and Blackwell cards like your RTX 5060~Ti need CUDA 12.8+ (\link{https://unsloth.ai/docs/get-started/beginner-start-here/unsloth-requirements}{Unsloth requirements}).
+\end{thumb}
+
+\index{Axolotl}\index{LLaMA-Factory}\textbf{Axolotl} suits config-driven and multi-GPU work. \textbf{LLaMA-Factory} adds a web UI and can use Unsloth underneath (\link{https://www.marktechpost.com/2026/07/22/unsloth-vs-axolotl-vs-trl-vs-llama-factory-a-fine-tuning-framework-comparison-on-speed-vram-and-multi-gpu/}{MarkTechPost comparison}, search only, third-party). \index{Liger}\textbf{Liger} is a kernel layer, not a framework. Its headline $+20$\% throughput and $-60$\% memory figures come from 8$\times$A100 runs, so its benefit on one 8~GB card is mainly longer sequences and is unmeasured (\link{https://github.com/linkedin/Liger-Kernel}{Liger-Kernel}).
+
+\begin{stale}
+\index{torchtune}\textbf{torchtune is no longer actively maintained} (last release v0.6.1, April 2025), so skip it (\link{https://raw.githubusercontent.com/meta-pytorch/torchtune/main/README.md}{torchtune README}, search only).
+\end{stale}
+
+\begin{godeeper}
+\resource{Unsloth Requirements, and the LoRA Hyperparameters Guide}{https://unsloth.ai/docs/get-started/beginner-start-here/unsloth-requirements}{Unsloth, living docs}{VRAM by model size; Windows and WSL; hyperparameters; overfitting fixes}{Beginner}{the best fit for your hardware}{Free}{Fetched}
+\resource{Liger-Kernel README}{https://github.com/linkedin/Liger-Kernel}{LinkedIn, living docs}{fused kernels; TRL integration}{Intermediate}{understand what you already turned on}{Free}{Fetched}
+\resource{LLM Course notebooks (Unsloth, Axolotl, GGUF)}{https://github.com/mlabonne/llm-course}{Maxime Labonne}{runnable examples across tools}{Beginner--intermediate}{try each tool cheaply before switching}{Free}{Fetched}
+\end{godeeper}
+
+\begin{selfcheck}{ans:ch10}
+\item Why learn on TRL + PEFT even if you later switch to Unsloth?
+\item What does Unsloth offer specifically on your card?
+\item Which two tools should you skip in 2026, and why?
+\end{selfcheck}
+
+% ---------------------------------------------------------------------
+\chapter*{Afterword: what the literature changes}
+\addcontentsline{toc}{chapter}{Afterword: what the literature changes}
+\markboth{Afterword}{Afterword}
+
+The literature changes what counts as ``the work'' in fine-tuning. The training run is the cheapest and best-documented part. The 2025 LoRA results mean hyperparameters are close to solved for business-sized SFT data. What separates a trustworthy result from a lucky one is the surrounding measurement system: group-aware splits, labels audited out-of-fold, real held-out data, and paired, clustered comparisons with enough power. That system is a psychometrician's toolkit more than a deep-learning one, which is a real advantage for you. Your three stumbles, the vendor leak, the label noise and the variety limit, each correspond to a classic validity threat: contamination, unreliable criteria and a non-representative sample. Treating them that way is the most transferable lesson in this guide.
+
+The second shift is structural. With OpenAI's hosted fine-tuning gone and frontier terms restricting distillation into competing models, fine-tuning now means owning open weights. That makes the useful skill not ``beat Sonnet'' but building a system around the strengths of each model: a local specialist that handles the bulk of documents at near-zero marginal cost with no data leaving the machine, a calibrated confidence signal, and a frontier model reserved for the cases where that signal fails. Your statistical tie is the precondition for that design, not the end of the project. The next result worth producing is an accuracy-versus-escalation-rate curve on real invoices.
+
+% =====================================================================
+\appendix
+\part*{Reference}
+\addcontentsline{toc}{part}{Reference}
+% =====================================================================
+
+\chapter{Where sources disagree or have gone stale}
+\lede{Look here first when two resources tell you different things.}
+
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.95in}LLL@{}}
+\toprule
+\textbf{Topic} & \textbf{Position A} & \textbf{Position B} & \textbf{How to resolve it}\\
+\midrule
+\endhead
+LoRA vs full FT & Underperforms on code and math (\link{https://arxiv.org/abs/2405.09673}{Biderman}) & Equal on SFT-sized data (\link{https://thinkingmachines.ai/blog/lora/}{Thinking Machines}) & The gap appears at continued-pretraining scale or with attention-only, low-rank configs; use all layers at $\sim$10$\times$ LR\\
+Alpha & $2r$ & $r$; fixed 32; $0.5r$ at high rank & Coupled to LR; tune LR, keep $\alpha$ fixed\\
+Epochs & More than 1 hurt (Raschka) & 3 helped (Schmid) & Early stopping on dev\\
+Loss as a proxy & $\sim$0 correlation (EvoLM) & Ranks quality within groups (2026 preprint) & Use loss within a recipe; task metrics across recipes\\
+Router vs cascade & Verify after generating (FrugalGPT) & Route before generating (RouteLLM, Bouchard) & A local model's cost is latency; calibrate both on held-out data\\
+Embedding LR in CPT & Lower (Unsloth) & Higher for new tokens (RedWhale) & Unsettled; rarely needed for extraction\\
+\midrule
+\textbf{Stale:} OpenAI fine-tuning & Older guides use the API & \textbf{Shut down 2026-12-15} & Use open weights (\link{https://developers.openai.com/api/docs/guides/model-optimization}{OpenAI})\\
+\textbf{Stale:} TGI & Many 2023--24 tutorials & \textbf{Maintenance mode} & vLLM, SGLang or llama.cpp\\
+\textbf{Stale:} torchtune & 2024 benchmarks include it & \textbf{Unmaintained} & TRL, Unsloth or Axolotl\\
+\textbf{Terms:} teacher outputs & Frontier outputs are tempting labels & OpenAI and Anthropic terms bar training competing models & Use Apache-licensed open teachers; get legal advice on ``competing''\\
+Dated but still sound & Anyscale 2023, Raschka 2023, LIMA 2023, FrugalGPT 2023 & --- & Keep the ideas; ignore the model names and APIs\\
+\bottomrule
+\end{xltabular}}
+
+% ---------------------------------------------------------------------
+\chapter{One-page decision runbook}
+\label{app:runbook}
+
+\section*{Choosing}
+Fine-tune only when all four hold: an eval with real held-out data exists; prompting a frontier model has been tried; the gap is format, consistency or behaviour rather than missing facts; and cost, latency, privacy or control at your volume justifies owning a model. If facts are missing, add RAG. If volume is low and requirements change weekly, stay with the API. If data cannot leave the machine, the decision is already made: go local.
+
+\begin{thumb}
+\textbf{Default model:} a recent 4--8B instruct model under Apache~2.0, such as Qwen3.5-4B, Qwen3-4B-2507 or Gemma~4 E4B. \textbf{Default method:} QLoRA, all linear layers, $r=16$, $\alpha=16$--$32$, LR $2\times10^{-4}$, 1--3 epochs, answer-only loss.
+\end{thumb}
+
+The stage-by-stage runbook is on the next page, set sideways so it fits on one sheet.
+
+\newgeometry{letterpaper,left=0.75in,right=0.75in,top=0.6in,bottom=0.6in,footskip=0.3in}
+\begin{landscape}
+\thispagestyle{plain}
+\renewcommand{\arraystretch}{1.12}
+\section*{Runbook: what to do next at each stage}
+{\footnotesize
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.75in}>{\raggedright\arraybackslash}p{2.3in}>{\raggedright\arraybackslash}p{2.0in}L@{}}
+\toprule
+\textbf{Stage} & \textbf{Do this} & \textbf{If you observe\ldots} & \textbf{\ldots do this next}\\
+\midrule
+0. Frame & Write per-field success criteria; pick metrics (exact match or F1 per field) & No agreed definition of ``correct'' & Label 50--100 items yourself first; expect criteria drift\\
+1. Split & Group-split by vendor, template or time; dedupe train vs test on entity strings & Random-split score $\gg$ group-split score & You are memorizing vendors; add vendor diversity and report the group split as the headline\\
+2. Baseline & Prompted base model and frontier model on dev & Frontier fails because facts are missing & RAG, not fine-tuning\\
+ & & Frontier passes, but cost, latency or privacy is unacceptable & Fine-tune, or distil from a local, permissively licensed teacher\\
+3. Data & Start with a few hundred clean real examples; run a learning curve & Curve still rising & Add more real or teacher-labelled data\\
+ & & Curve flat & Fix label noise (out-of-fold disagreements, cleanlab) and add variety, not volume\\
+ & & Strong on synthetic, weak on real & Synthetic variety gap: keep real data in the mix and add generator variation for the failing templates\\
+4. Train & Defaults above; log loss, \texttt{grad\_norm}, entropy & Train loss falling, eval loss rising & Overfitting: fewer epochs, lower LR, early stopping, more data\\
+ & & Both losses high or flat & Raise LR (check you aren't on TRL's $2\times10^{-5}$ default), confirm MLP targets, raise rank\\
+ & & \texttt{grad\_norm} spikes or NaNs & Lower LR; check for long or garbage examples\\
+5. Diagnose & Read 20--50 dev outputs and build a per-field error table & One field dominates errors & Targeted examples, or a schema or prompt-format fix for that field\\
+ & & Format or JSON errors & More format examples; constrained decoding at serve time\\
+6. Stage 2 & Continue the adapter on target-like data at a lower LR & Stage-1 dev score drops & Forgetting: replay 10--30\% stage-1 data, fewer steps, or a separate adapter\\
+7. Compare & Paired, clustered SEs; power check; touch test once & CI on the difference spans zero & Call it a tie; enlarge the test set ($\sim$1,000 items for 3-point resolution) before claiming a win\\
+ & & Test $\ll$ dev & You tuned to dev; freeze the recipe and get fresh test data\\
+8. Quantize & Evaluate F16, Q8\_0, Q5\_K\_M and Q4\_K\_M on the task & Task drop at Q4 & Ship Q5\_K\_M or Q8\_0; build the imatrix from in-domain text\\
+9. Serve & Ollama or llama-server locally; vLLM for concurrency or many adapters & Some inputs fail confidently & Add a cascade: escalate on schema failure or low field probability; calibrate the threshold on held-out data\\
+10. Operate & Review $\sim$100 fresh production outputs every 2--4 weeks & New failure modes appear & Label them, add them to dev and training, and loop back to stage~5\\
+\bottomrule
+\end{xltabular}}
+\end{landscape}
+\restoregeometry
+
+% ---------------------------------------------------------------------
+\chapter{Self-check answers}
+\lede{Check your answers after you've tried the questions.}
+
+\newcommand{\anshead}[2]{\section*{#1}\label{#2}}
+\newenvironment{answers}{\begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=4pt]\small}{\end{enumerate}}
+
+\anshead{Chapter 1. When to fine-tune}{ans:ch1}
+\begin{answers}
+\item Define success criteria and build an eval; prompt a strong model with few-shot examples; add RAG when knowledge is missing or changes fast; fine-tune when the gap is behaviour, format or consistency, or when cost, latency, privacy or control at volume favour a smaller self-hosted model.
+\item Meta calls fine-tuning ``typically not helpful for injecting new knowledge'', and Ovadia et al.\ found RAG consistently outperforms unsupervised fine-tuning for both existing and new facts. Use retrieval for facts and fine-tuning for form.
+\item Retries, output length, reasoning tokens and idle GPU time all change the real cost. Corbitt's customer found o3-mini cheaper per token but slightly more expensive overall because of reasoning tokens.
+\end{answers}
+
+\anshead{Chapter 2. Choosing a model}{ans:ch2}
+\begin{answers}
+\item Start from the instruct variant; both distil labs and Schmid do. Base models make sense mainly for large datasets or continued pretraining.
+\item It had the second-best average rank after fine-tuning (3.33, behind Qwen3-8B's 2.33) and matched or beat its $\sim$30$\times$ larger teacher on 8 of 9 tasks. Limits: few runs, wide intervals for some rankings, no summarization, code or multi-turn tasks, and a cost figure extrapolated from model size. It is also a vendor study.
+\item The Qwen3.5 small series and Gemma~4 are Apache~2.0. Llama~3.x uses Meta's community licence with a 700M monthly-active-user threshold (per secondary sources; check the licence text).
+\end{answers}
+
+\anshead{Chapter 3. Evaluation}{ans:ch3}
+\begin{answers}
+\item Invoices from one vendor aren't independent, so a random split lets the model see the test vendors in training and rewards memorizing them. Use GroupShuffleSplit for one split or GroupKFold/StratifiedGroupKFold for cross-validation, with vendor (and template or time) as the group key, and report both scores.
+\item About $\pm5.5$ points (SE $\approx$ 2.8). Detecting a 3-point difference at 80\% power needs about 969 independent items.
+\item Loss averages over every token, including predictable JSON keys, so one wrong digit barely changes it but fails the field. Use loss within one recipe and field-level metrics for decisions.
+\end{answers}
+
+\anshead{Chapter 4. Data}{ans:ch4}
+\begin{answers}
+\item A learning curve: train on 100, 250, 500 and 1,000 examples and plot task accuracy with CIs. A flat curve says more volume won't help; improve diversity and label quality instead.
+\item Replacing real data with synthetic data round after round erases the tails of the distribution (model collapse); accumulating synthetic data alongside real data avoids it. So keep real data in the mix and evaluate only on real held-out documents.
+\item Train on $k-1$ folds, predict the held-out fold, and review every field where a confident model disagrees with the gold label (cleanlab automates this with out-of-sample probabilities). Keep a blind, human-labelled subset as an anchor.
+\end{answers}
+
+\anshead{Chapter 5. LoRA, QLoRA and DoRA}{ans:ch5}
+\begin{answers}
+\item A 4B model needs roughly 16~GB for bf16 weights alone, before optimizer state.
+\item Biderman's gap comes from low ranks, attention-heavy configurations and continued-pretraining-scale data. With all layers (especially MLP) and an LR about 10$\times$ the full-FT one, LoRA matches full fine-tuning on SFT-sized data.
+\item Memory fell 33\% (21.33 to 14.18~GB) and training time rose 39\% (1.85 to 2.79~h).
+\end{answers}
+
+\anshead{Chapter 6. SFT, preference tuning, RL and distillation}{ans:ch6}
+\begin{answers}
+\item Supervised instruction tuning. Completion-only loss trains on the answer tokens only, not the prompt; Unsloth says it can add about 1\% accuracy.
+\item When an automatic checker exists, such as exact match on each field. Rank~1 is enough for RL with LoRA.
+\item Offline distillation has a teacher label data, then ordinary SFT; it works with any teacher. On-policy (GKD) trains on the student's own samples against the teacher's token distribution and needs a same-tokenizer teacher running locally. On 8~GB, offline distillation from a local teacher is the practical route, and DocILE requires a local teacher anyway.
+\end{answers}
+
+\anshead{Chapter 7. Two-stage training}{ans:ch7}
+\begin{answers}
+\item Load it with \texttt{AutoPeftModelForCausalLM.from\_pretrained(path, is\_trainable=True)} and pass it to SFTTrainer without a \texttt{peft\_config}.
+\item Freeze a stage-1 and a stage-2 eval set; score the base model, the model after stage~1 and the model after stage~2 on both. A drop on the stage-1 set after stage~2 is forgetting.
+\item Fewer stage-2 steps; replay some stage-1 data; separate adapters per stage; merge the stage-1 adapter into the base and train a fresh one. Post hoc: scale alpha by about 0.5 or average weights with the base.
+\end{answers}
+
+\anshead{Chapter 8. Hyperparameters and the loop}{ans:ch8}
+\begin{answers}
+\item TRL's SFTConfig default of $2\times10^{-5}$ is meant for full fine-tuning and is about 10$\times$ too low for adapters.
+\item Overfitting. Use fewer epochs, a lower LR, early stopping, more weight decay or dropout, or more and better data.
+\item Error analysis on dev outputs; a per-field failure table; one change aimed at the biggest failure category; retrain; a paired comparison on dev.
+\end{answers}
+
+\anshead{Chapter 9. Quantization, serving and cascades}{ans:ch9}
+\begin{answers}
+\item Q5\_K\_M or Q8\_0: both fit in 8~GB, Q8\_0 is effectively lossless (KLD 0.0014), and Q4\_K\_M keeps the same top token only 91.9\% of the time. Confirm with your own field-level eval.
+\item A router decides before generation which model answers; a cascade runs the small model first and escalates on low confidence. Because a local model costs only latency, running it first is cheap, which tilts toward a cascade (an inference, not a measured result).
+\item JSON-schema failure, a low minimum token probability on a field, and disagreement across a few samples. Set the threshold on held-out data by plotting accuracy against escalation rate.
+\end{answers}
+
+\anshead{Chapter 10. Tooling}{ans:ch10}
+\begin{answers}
+\item TRL + PEFT is the reference API the other frameworks wrap, so it teaches the primitives.
+\item Minimum QLoRA VRAM of 6~GB for 8B models, native Windows support, CUDA 12.8+ for Blackwell, and built-in GGUF export.
+\item torchtune (no longer maintained since v0.6.1, April 2025) and TGI (maintenance mode).
+\end{answers}
+
+\printindex
+\end{document}

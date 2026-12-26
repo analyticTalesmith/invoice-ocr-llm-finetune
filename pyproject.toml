@@ -1,0 +1,42 @@
+[project]
+name = "fine-tune-spike"
+version = "0.0.0"
+description = "Fine-tuning a 4B model on an 8 GB GPU for invoice extraction, compared with Claude"
+license = "MIT"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "torch==2.14.1",
+  "transformers",
+  "peft",
+  "trl",
+  "bitsandbytes",
+  "accelerate",
+  "datasets",
+  "triton-windows>=3.9.0.post30; sys_platform == 'win32'",
+  "liger-kernel>=0.8.6",
+  "sentencepiece>=0.2.3",
+  "docile-benchmark[ocr]>=0.3.4",
+  "torchvision==0.29.1",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130" }]
+torchvision = [{ index = "pytorch-cu130" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.uv]
+# liger-kernel requires `triton`, which has no Windows wheels; triton-windows provides the module.
+override-dependencies = ["triton; sys_platform != 'win32'"]
+
+[tool.pytest.ini_options]
+pythonpath = ["scripts"]
+testpaths = ["tests"]

@@ -1,0 +1,55 @@
+# Allowlist: ignore everything at the top level, then allow only what may be shared.
+# Model weights (every adapter descends from the DocILE-trained run 1), DocILE data and anything
+# derived from it never enter git. tests/test_repo_guard.py fails if one does.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/REPORT.md
+!/WRITEUP.md
+!/INBOX.md
+!/pyproject.toml
+!/uv.lock
+!/scripts/
+!/tests/
+!/evidence/
+!/reports/
+!/research_notes/
+!/design/
+
+# Never, anywhere: weights, checkpoints and training output.
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.npz
+*.h5
+**/runs/
+**/adapter/
+**/checkpoint-*/
+
+# Never, anywhere: datasets, predictions and archives.
+*.jsonl
+*.parquet
+*.arrow
+*.csv
+*.pkl
+*.npy
+*.zip
+*.tar
+*.gz
+*.7z
+
+# The demo video, its working files and its design notes stay local.
+/design/work/demo-video/
+/design/reasons.md
+
+# Page renders of the guide; the PDF is in reports/.
+/design/work/finetune-guide/export/
+
+# Never, anywhere: tooling caches.
+__pycache__/
+.pytest_cache/

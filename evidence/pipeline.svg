@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 640" width="1300" height="640" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Pipeline: fine-tuning a local 4B model and comparing it with Claude on invoice extraction</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/>
+    </marker>
+  </defs>
+  <rect width="1300" height="640" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="30" y="38" font-size="22" font-weight="700" fill="#1A1A1A">How the pipeline runs</text>
+  <text x="30" y="62" font-size="14" fill="#4D4D4D">Training (top) produces the adapter. Every test invoice goes through the same OCR, text and prompt for both arms (bottom).</text>
+
+  <!-- ===== Training ===== -->
+  <text x="30" y="100" font-size="12" font-weight="700" letter-spacing="1.2" fill="#6B6B6B">TRAINING</text>
+
+  <rect x="30" y="110" width="220" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="140" y="137" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Qwen3-4B-Instruct-2507</text>
+  <text x="140" y="158" font-size="12.5" fill="#4D4D4D" text-anchor="middle">base model, 4-bit NF4</text>
+
+  <rect x="300" y="110" width="250" height="64" rx="6" fill="#E8EEF5" stroke="#1F3F66" stroke-width="1.6" stroke-dasharray="7 4"/>
+  <text x="425" y="137" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Stage 1 · QLoRA on DocILE</text>
+  <text x="425" y="158" font-size="12.5" fill="#4D4D4D" text-anchor="middle">5,180 real documents · 189 min</text>
+
+  <rect x="600" y="110" width="290" height="64" rx="6" fill="#E8EEF5" stroke="#1F3F66" stroke-width="1.6" stroke-dasharray="7 4"/>
+  <text x="745" y="137" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Stage 2 · continue on 03 invoices</text>
+  <text x="745" y="158" font-size="12.5" fill="#4D4D4D" text-anchor="middle">432 invoices, some names wrapped (run 6: 258)</text>
+
+  <rect x="940" y="110" width="230" height="64" rx="6" fill="#E8EEF5" stroke="#1F3F66" stroke-width="1.6" stroke-dasharray="7 4"/>
+  <text x="1055" y="137" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">LoRA adapter</text>
+  <text x="1055" y="158" font-size="12.5" fill="#4D4D4D" text-anchor="middle">rank 16, all linear layers</text>
+
+  <g stroke="#4D4D4D" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+    <line x1="250" y1="142" x2="298" y2="142"/>
+    <line x1="550" y1="142" x2="598" y2="142"/>
+    <line x1="890" y1="142" x2="938" y2="142"/>
+  </g>
+
+  <!-- ===== Extraction and scoring ===== -->
+  <text x="30" y="238" font-size="12" font-weight="700" letter-spacing="1.2" fill="#6B6B6B">EXTRACTION AND SCORING</text>
+
+  <rect x="30" y="270" width="170" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="115" y="297" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Invoice image</text>
+  <text x="115" y="318" font-size="12.5" fill="#4D4D4D" text-anchor="middle">03 held-out templates</text>
+
+  <rect x="230" y="270" width="150" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="305" y="297" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">DocTR OCR</text>
+  <text x="305" y="318" font-size="12.5" fill="#4D4D4D" text-anchor="middle">local GPU, word boxes</text>
+
+  <rect x="410" y="270" width="200" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2.6"/>
+  <text x="510" y="297" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Layout-tree text</text>
+  <text x="510" y="318" font-size="12.5" fill="#4D4D4D" text-anchor="middle">nested rows and columns</text>
+
+  <rect x="640" y="270" width="160" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="720" y="297" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Prompt</text>
+  <text x="720" y="318" font-size="12.5" fill="#4D4D4D" text-anchor="middle">same for both arms</text>
+
+  <rect x="850" y="246" width="230" height="58" rx="6" fill="#E8EEF5" stroke="#1F3F66" stroke-width="1.6" stroke-dasharray="7 4"/>
+  <text x="965" y="270" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Qwen3-4B + adapter</text>
+  <text x="965" y="290" font-size="12.5" fill="#4D4D4D" text-anchor="middle">local · 3.6 GB GPU</text>
+
+  <rect x="850" y="320" width="230" height="58" rx="6" fill="#F3EFE8" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="965" y="344" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Claude Sonnet 5.5</text>
+  <text x="965" y="364" font-size="12.5" fill="#4D4D4D" text-anchor="middle">headless claude -p</text>
+
+  <rect x="1120" y="284" width="150" height="58" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="1195" y="308" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">JSON</text>
+  <text x="1195" y="328" font-size="12.5" fill="#4D4D4D" text-anchor="middle">5 fields per invoice</text>
+
+  <g stroke="#4D4D4D" stroke-width="1.6" fill="none">
+    <line x1="200" y1="302" x2="228" y2="302" marker-end="url(#arrow)"/>
+    <line x1="380" y1="302" x2="408" y2="302" marker-end="url(#arrow)"/>
+    <line x1="610" y1="302" x2="638" y2="302" marker-end="url(#arrow)"/>
+    <polyline points="800,302 825,302 825,275 848,275" marker-end="url(#arrow)"/>
+    <polyline points="825,302 825,349 848,349" marker-end="url(#arrow)"/>
+    <polyline points="1080,275 1100,275 1100,313 1118,313" marker-end="url(#arrow)"/>
+    <polyline points="1080,349 1100,349 1100,313"/>
+    <!-- adapter loaded at inference -->
+    <line x1="1010" y1="174" x2="1010" y2="244" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  </g>
+  <text x="1018" y="214" font-size="12.5" fill="#4D4D4D">loaded at inference</text>
+
+  <!-- Scoring row, right to left -->
+  <rect x="1030" y="440" width="240" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="1150" y="467" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Normalise</text>
+  <text x="1150" y="488" font-size="12.5" fill="#4D4D4D" text-anchor="middle">ISO dates, amounts in cents</text>
+
+  <rect x="740" y="440" width="250" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="865" y="467" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Score each field</text>
+  <text x="865" y="488" font-size="12.5" fill="#4D4D4D" text-anchor="middle">vendor, number, date, total</text>
+
+  <rect x="400" y="440" width="300" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="550" y="467" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Compare the arms</text>
+  <text x="550" y="488" font-size="12.5" fill="#4D4D4D" text-anchor="middle">Wilson intervals · paired sign test · bootstrap</text>
+
+  <rect x="30" y="440" width="330" height="64" rx="6" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="195" y="467" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">evidence.json + charts</text>
+  <text x="195" y="488" font-size="12.5" fill="#4D4D4D" text-anchor="middle">rebuilt by scripts/evidence.py</text>
+
+  <g stroke="#4D4D4D" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+    <line x1="1195" y1="342" x2="1195" y2="438"/>
+    <line x1="1030" y1="472" x2="992" y2="472"/>
+    <line x1="740" y1="472" x2="702" y2="472"/>
+    <line x1="400" y1="472" x2="362" y2="472"/>
+  </g>
+
+  <!-- Legend -->
+  <line x1="30" y1="540" x2="1270" y2="540" stroke="#D0D0D0" stroke-width="1"/>
+  <rect x="30" y="558" width="34" height="20" rx="3" fill="#E8EEF5" stroke="#1F3F66" stroke-width="1.6" stroke-dasharray="7 4"/>
+  <text x="74" y="573" font-size="13" fill="#1A1A1A">Local only: trained on DocILE or descended from it. Stays on the machine, never published.</text>
+  <rect x="30" y="590" width="34" height="20" rx="3" fill="#F3EFE8" stroke="#1A1A1A" stroke-width="1.4"/>
+  <text x="74" y="605" font-size="13" fill="#1A1A1A">Claude sees only 03's synthetic invoices, never DocILE.</text>
+  <text x="640" y="605" font-size="13" fill="#4D4D4D">GPU jobs run only while Ollama is idle; a guard stops them if it loads a model.</text>
+</svg>

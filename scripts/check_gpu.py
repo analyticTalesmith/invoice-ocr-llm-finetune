@@ -1,0 +1,10 @@
+import torch, bitsandbytes as bnb
+print("torch", torch.__version__, "cuda", torch.version.cuda, "available", torch.cuda.is_available())
+print("device", torch.cuda.get_device_name(0), "capability", torch.cuda.get_device_capability(0))
+print("arch list", torch.cuda.get_arch_list())
+x = torch.randn(1024, 1024, device="cuda", dtype=torch.bfloat16)
+print("bf16 matmul ok", (x @ x).float().abs().mean().item() > 0)
+lin = bnb.nn.Linear4bit(256, 256, compute_dtype=torch.bfloat16, quant_type="nf4").cuda()
+y = lin(torch.randn(4, 256, device="cuda", dtype=torch.bfloat16))
+y.sum().backward()
+print("bnb", bnb.__version__, "nf4 forward/backward ok", tuple(y.shape))
