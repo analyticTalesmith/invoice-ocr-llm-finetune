@@ -2,7 +2,7 @@
 
 Can a 4B model on an 8 GB consumer GPU match Claude at pulling vendor, invoice number, date and total out of invoices? This spike fine-tuned Qwen3-4B-Instruct-2507 with QLoRA and compared it with Claude Sonnet 5.5, with both reading the same OCR text.
 
-**Result:** on 03's synthetic invoices, the fine-tuned model got all four fields right on 98.7% of 318 invoices with layouts it never saw (Claude: 96.9%), and 97.4% of 115 invoices whose vendors it never saw either (Claude: 98.3%). Neither difference is statistically detectable. One synthetic generator; real invoices are the next test.
+**Result:** on 03's synthetic invoices, the fine-tuned model got all four fields right on 98.7% of 318 invoices with layouts it never saw (Claude: 96.9%), and 97.4% of 115 invoices whose vendors it never saw either (Claude: 98.3%). Neither difference is statistically detectable. The invoices share only 8 layouts, so the true uncertainty is larger than the published intervals. One synthetic generator; real invoices are the next test.
 
 - [WRITEUP.md](WRITEUP.md): the write-up, with results, decisions and what failed.
 - [REPORT.md](REPORT.md): the full lab notebook, run by run.

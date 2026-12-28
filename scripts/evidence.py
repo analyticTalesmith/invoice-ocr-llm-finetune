@@ -20,6 +20,7 @@ from invoice_extract import parse_prediction, score_document  # noqa: E402
 H = Path("data/heldout")
 OUT = Path("evidence")
 LADDER = [("rules_tree", "Rules only, no model (layout-tree text)"), ("untuned", "Untuned, row text"), ("v2_untuned", "Untuned, column text"),
+          ("v3_untuned", "Untuned, layout-tree text"),
           ("run1_on_v2", "DocILE fine-tune (run 1)"), ("run3", "+ 03 invoices (run 3)"),
           ("v3_run5", "+ layout-tree text, wrapped names (run 5)"), ("claude_tree", "Claude Sonnet 5.5, layout-tree text")]
 DISJOINT = [("rules_tree", "Rules only, no model"), ("run1_on_v2", "DocILE only (run 1)"), ("run4", "Column text (run 4)"),
@@ -93,8 +94,9 @@ def speed_and_cost():
     cost = [e["cli"]["total_cost_usd"] for e in env]
     wall = sorted(e["wall_s"] for e in env)
     thinking = [e["cli"]["usage"]["output_tokens_details"]["thinking_tokens"] for e in env]
-    local_docs_per_s = 0.807  # run 3 on the 318 held-out invoices, GPU not shared (logs/run3_chain.log);
-    # run 5/6 on tree text ran at 0.61-0.79 docs/s (logs/run5_chain.log, logs/run6_chain.log)
+    # Run 6 on its 115 held-out invoices in layout-tree text, uninterrupted (logs/run6_chain.log). Run 5
+    # has no full-set timing: it was stopped and resumed, and only its 160 longest invoices were timed.
+    local_docs_per_s = 0.787
     watts = 180  # board power limit (nvidia-smi); an upper bound on draw
     kwh_per_1000 = watts * (1000 / local_docs_per_s) / 3_600_000
     return {
@@ -108,9 +110,10 @@ def speed_and_cost():
                            "on every call (no caching), thinking billed as output. The CLI figure is an upper "
                            "bound that includes Claude Code's overhead. Paid here from an existing subscription."},
         "local": {"model": "Qwen3-4B-Instruct-2507 4-bit + LoRA, batched", "docs_per_s": local_docs_per_s,
-                  "seconds_per_1000": round(1000 / local_docs_per_s), "peak_gpu_gib": 3.62,
+                  "seconds_per_1000": round(1000 / local_docs_per_s), "peak_gpu_gib": 4.05,
                   "energy_kwh_per_1000_upper_bound": round(kwh_per_1000, 3),
-                  "note": "energy is an upper bound at the 180 W board limit; multiply by the local electricity rate"},
+                  "note": "speed from run 6 (115 invoices); peak memory from run 5 (its 160 longest invoices); "
+                          "energy is an upper bound at the 180 W board limit; multiply by the local electricity rate"},
     }
 
 

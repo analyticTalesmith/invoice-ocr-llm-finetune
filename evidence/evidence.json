@@ -36,6 +36,17 @@
     ]
    },
    {
+    "arm": "v3_untuned",
+    "label": "Untuned, layout-tree text",
+    "correct": 201,
+    "n": 318,
+    "rate": 0.632,
+    "ci95": [
+     0.578,
+     0.683
+    ]
+   },
+   {
     "arm": "run1_on_v2",
     "label": "DocILE fine-tune (run 1)",
     "correct": 262,
@@ -249,11 +260,11 @@
   },
   "local": {
    "model": "Qwen3-4B-Instruct-2507 4-bit + LoRA, batched",
-   "docs_per_s": 0.807,
-   "seconds_per_1000": 1239,
-   "peak_gpu_gib": 3.62,
-   "energy_kwh_per_1000_upper_bound": 0.062,
-   "note": "energy is an upper bound at the 180 W board limit; multiply by the local electricity rate"
+   "docs_per_s": 0.787,
+   "seconds_per_1000": 1271,
+   "peak_gpu_gib": 4.05,
+   "energy_kwh_per_1000_upper_bound": 0.064,
+   "note": "speed from run 6 (115 invoices); peak memory from run 5 (its 160 longest invoices); energy is an upper bound at the 180 W board limit; multiply by the local electricity rate"
   }
  },
  "losses": {

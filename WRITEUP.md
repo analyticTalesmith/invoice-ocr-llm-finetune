@@ -8,9 +8,9 @@ I fine-tuned a 4-billion-parameter open model on an 8 GB consumer GPU to pull fi
 
 - **On 318 invoices with unseen layouts, the fine-tuned model got all four key fields right on 98.7% of them, against Claude Sonnet 5.5's 96.9%.** Out of the box it got 57.5%. The paired difference is +1.9 points (95% interval −0.3 to +4.1): no detectable difference.
 - **On 115 invoices from vendors *and* layouts it had never seen, a model trained the same way scored 97.4% against Claude's 98.3%** (difference −0.9 points, interval −5.2 to +2.6).
-- **Much of the gain came from how the page becomes text,** not from training: reading multi-column pages by column added 22 points to the untuned model, and a better reader lifted Claude too.
-- It runs locally in 3.6 GB of GPU memory, at about 21 minutes per 1,000 invoices, with no per-invoice charge and no data leaving the machine. Claude costs about $3.40 per 1,000 invoices as plain API calls at list price ($1.69 with the Batch API).
-- **The limits:** every test invoice comes from one synthetic generator, and the last fix was designed after looking at the held-out errors. Whether this holds on real invoices is the next experiment; its decision rules are in "What I'd do next".
+- **Much of the gain came from how the page becomes text,** not from training: reading multi-column pages by column added 22 points to the untuned model. The final layout-tree reader lifted Claude, but helped the 4B only once it was trained on that text.
+- It runs locally in about 4 GB of GPU memory, at about 21 minutes per 1,000 invoices, with no per-invoice charge and no data leaving the machine. Claude costs about $3.40 per 1,000 invoices as plain API calls at list price ($1.69 with the Batch API).
+- **The limits:** every test invoice comes from one synthetic generator; the intervals here are narrower than the true uncertainty, because the invoices share only 8 layouts; and the last fix was designed after looking at the held-out errors. Whether this holds on real invoices is the next experiment; its decision rules are in "What I'd do next".
 
 ![318 held-out invoices](evidence/ladder.png)
 
@@ -27,10 +27,15 @@ So this is a build-or-buy question: **can a small local model close that gap, wh
 | Rules only, no model (OCR text + hand-written rules) | 63.2% | 57.8–68.3 |
 | Untuned Qwen3-4B, plain text | 57.5% | 52.1–62.9 |
 | Untuned, column-aware text | 79.6% | 74.8–83.6 |
+| Untuned, layout-tree text (the text run 5 and Claude read) | 63.2% | 57.8–68.3 |
 | Fine-tuned on DocILE (5,180 real business documents) | 82.4% | 77.8–86.2 |
 | + 432 invoices like the target | 89.0% | 85.1–92.0 |
 | **+ layout-tree text, names wrapped in training (run 5)** | **98.7%** | 96.8–99.5 |
 | Claude Sonnet 5.5, same layout-tree text | 96.9% | 94.3–98.3 |
+
+**The rows don't all read the same text.** The DocILE and "+ 432 invoices" rows read column-aware text; run 5 and Claude read layout-tree text. On layout-tree text the untuned model drops from 79.6% to 63.2%, because invoice labels and numbers now share a line and it often takes the label too. So on the text the final model reads, the untuned model starts at 63.2%.
+
+**Read the intervals as minimums.** They treat each invoice as independent, but the 318 invoices come from 8 layouts (the 115 below from 5 vendors), and invoices that share a layout tend to fail together. The true uncertainty is larger.
 
 **Why not just OCR plus rules?** OCR only reads; it doesn't know which words are the vendor or the total. Hand-written rules (common labels such as "Invoice No" and "Amount due", and the first name-like line for the vendor), designed on dev invoices and run once on the same text, got 63.2%: every invoice number and date right, but only 67% of vendor names. 90 of their 105 vendor misses were names wrapped onto two lines. So once the text is in reading order, rules handle labelled fields, and the model earns its place on the unlabelled, layout-dependent ones.
 
@@ -42,16 +47,18 @@ So this is a build-or-buy question: **can a small local model close that gap, wh
 
 The model that never saw those vendors got every vendor name right and scored 97.4% against Claude's 98.3% (2 invoices right only with it, 3 only with Claude). With 115 invoices the interval is wider (−5.2 to +2.6 points).
 
-**Where each still slips.** The fine-tune's misses are invoice numbers on two cluttered layouts, where it takes a letter or two of the "DOC" label along with the number ("DOFM-06319"). Claude's are mostly 03's labelling conventions: invoices that print only a monogram ("BC") and no vendor name, where Claude gives the monogram and the label is empty, and totals OCR read as "$964-32", which Claude copies as printed. The fine-tune learned those conventions from its training labels; a sentence in Claude's prompt might teach them too.
+**Where each still slips.** Run 5 missed 4 of the 318: it left three invoice numbers blank on one cluttered layout and gave one total where none is labelled. Run 6, the model that never saw the test vendors, missed 3 of its 115: invoice numbers on two cluttered layouts, where it mixed letters of the "DOC" label into the number ("DOFM-06319"). Claude's are mostly 03's labelling conventions: invoices that print only a monogram ("BC") and no vendor name, where Claude gives the monogram and the label is empty, and totals OCR read as "$964-32", which Claude copies as printed. The fine-tune learned those conventions from its training labels; a sentence in Claude's prompt might teach them too.
 
 **Cost and speed.**
 
 | | Fine-tuned 4B (local) | Claude Sonnet 5.5 |
 |---|---|---|
-| Per 1,000 invoices | ~21 min of GPU time, ≤ 0.06 kWh | ~$3.38 at list price ($1.69 batch) |
-| Per invoice | ~1.2 s average in batches (single-invoice latency not measured) | 3.0 s median (4.6 s p90), one call at a time |
-| Memory / data | 3.6 GB GPU; stays on the machine | Sent to the API |
+| Per 1,000 invoices | ~21 min of GPU time, ≤ 0.07 kWh | ~$3.38 at list price ($1.69 batch) |
+| Per invoice | ~1.3 s average in batches (single-invoice latency not measured) | 3.0 s median (4.6 s p90), one call at a time |
+| Memory / data | About 4 GB GPU; stays on the machine | Sent to the API |
 | One-time cost | ~3.5 h of training on a consumer GPU | None |
+
+The local speed is from run 6, timed over its 115 invoices. Run 5 was stopped and resumed, so it has no timing for the full set; its 160 longest invoices averaged 1.6 s each.
 
 The Claude figure is the plain API equivalent at Sonnet 5.5 list prices: about 620 input tokens and 210 output tokens per invoice, thinking included. The calls actually went through `claude -p` on an existing subscription, which adds about 4,500 tokens of Claude Code's own overhead to every call; at list price that version comes to about $23 per 1,000, so that figure is an upper bound, not what an API integration would pay. The overhead was measured as the intercept of input tokens against prompt length across all 318 calls. **So cost is not the main argument at this scale:** at a few dollars per 1,000 invoices, the ~3.5 h of training pays for itself only at high volume. The stronger reasons to run locally are that no invoice data leaves the machine and nothing depends on a vendor's API.
 

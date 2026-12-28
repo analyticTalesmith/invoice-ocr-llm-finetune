@@ -57,7 +57,7 @@
 
   <rect x="850" y="246" width="230" height="58" rx="6" fill="#E8EEF5" stroke="#1F3F66" stroke-width="1.6" stroke-dasharray="7 4"/>
   <text x="965" y="270" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Qwen3-4B + adapter</text>
-  <text x="965" y="290" font-size="12.5" fill="#4D4D4D" text-anchor="middle">local · 3.6 GB GPU</text>
+  <text x="965" y="290" font-size="12.5" fill="#4D4D4D" text-anchor="middle">local · about 4 GB GPU</text>
 
   <rect x="850" y="320" width="230" height="58" rx="6" fill="#F3EFE8" stroke="#1A1A1A" stroke-width="1.4"/>
   <text x="965" y="344" font-size="15" font-weight="700" fill="#1A1A1A" text-anchor="middle">Claude Sonnet 5.5</text>
