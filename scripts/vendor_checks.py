@@ -20,6 +20,8 @@ from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+from counts_only import run_counts_only
+
 D = Path("data/docile/derived")
 NEAR = 0.04          # largest gap, as a fraction of page height, between a name and the block below it
 INSIDE_MARGIN = 0.005
@@ -171,4 +173,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_counts_only(main)

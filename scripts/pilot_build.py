@@ -12,6 +12,7 @@ import random
 import re
 from pathlib import Path
 
+from counts_only import run_counts_only
 from invoice_extract import FIELDS, SYSTEM_PROMPT, Word, serialize_pages
 
 SEED = 0
@@ -126,4 +127,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_counts_only(main)

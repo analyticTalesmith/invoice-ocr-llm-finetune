@@ -27,6 +27,8 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfi
                           TrainerCallback)
 from trl import SFTConfig, SFTTrainer
 
+from counts_only import run_counts_only
+
 MODEL_ID = "Qwen/Qwen3-4B-Instruct-2507"
 DERIVED = Path("data/docile/derived")
 BUDGET_GIB = 6.5  # cap so an over-budget step raises OOM instead of spilling past the card
@@ -135,4 +137,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_counts_only(main)

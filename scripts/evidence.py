@@ -13,6 +13,7 @@ from math import sqrt
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from counts_only import run_counts_only  # noqa: E402
 from heldout_score import four, read  # noqa: E402
 from invoice_extract import parse_prediction, score_document  # noqa: E402
 
@@ -200,4 +201,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_counts_only(main)

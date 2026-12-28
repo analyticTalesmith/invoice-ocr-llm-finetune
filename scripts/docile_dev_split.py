@@ -19,6 +19,8 @@ from pathlib import Path
 
 from docile.dataset import Dataset
 
+from counts_only import run_counts_only
+
 DATA_DIR = Path("data/docile")
 DERIVED = DATA_DIR / "derived"
 UNSEEN_DOCS = int(sys.argv[1]) if len(sys.argv) > 1 else 200
@@ -97,4 +99,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_counts_only(main)
