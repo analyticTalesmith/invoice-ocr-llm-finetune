@@ -175,7 +175,7 @@ Sample envelopes are in `logs/claude_arm_sonnet*.jsonl`.
 ## What failed, and the fixes
 
 1. **Hub kernels on by default.** transformers 5.27 sets `use_kernels=True` when the `kernels` package is installed. It then downloaded `kernels-community/liger-kernels` from the Hub and crashed: `No module named 'triton'`. Fix: pass `use_kernels=False` to `from_pretrained`. This also keeps third-party Hub code out of the run.
-2. **Windows Application Control blocked a DLL once.** The first import of `pyarrow.dataset` failed: "An Application Control policy has blocked this file" (`_acero`). The same file imported fine minutes later, which fits a one-off reputation check on a newly downloaded binary. If it recurs in 06, a pinned older pyarrow (22–25 all loaded) is the workaround. Don't weaken the security setting.
+2. **Windows Application Control blocked a DLL once.** The first import of `pyarrow.dataset` failed: "An Application Control policy has blocked this file" (`_acero`). The same file imported fine minutes later, which fits a one-off reputation check on a newly downloaded binary. If it recurs in 06, a pinned older pyarrow (22–25 all loaded) is the workaround.
 3. **Silent VRAM spill.** With no cap, a run asked for 9–20 GB on the 8 GB card. The Windows driver's CUDA sysmem fallback quietly moved the excess into system RAM: no OOM, but 60+ s per step. **Every 06 training run should cap memory** (or turn fallback off in the NVIDIA Control Panel for python.exe), or a too-large config just looks slow instead of failing.
 4. **My first probe forgot `model.train()`.** HF skips gradient checkpointing in eval mode, so the early probe numbers were roughly 2× too high. Fixed; the tables above use train mode (as SFTTrainer does).
 5. **Liger needs Triton, and `triton` has no Windows wheels.** `liger-kernel` depends on `triton`. The override `triton; sys_platform != 'win32'` plus the `triton-windows` package works. Liger logs two harmless warnings at import (cutedsl and ascend backends unavailable).
@@ -184,7 +184,7 @@ Sample envelopes are in `logs/claude_arm_sonnet*.jsonl`.
 
 ## Risks for 06
 
-- **GPU sharing.** Brain++ ingestion and other sessions call Ollama's `qwen3:4b` (3.2 GB resident, ~97% busy while generating). Training at the same time is 5× slower and short on memory. Schedule training when Ollama is idle, or stop the Ollama model first (Jon's call, since other work uses it).
+- **GPU sharing.** Another local app calls Ollama's `qwen3:4b` (3.2 GB resident, ~97% busy while generating). Training at the same time is 5× slower and short on memory. Schedule training when Ollama is idle, or stop the Ollama model first (Jon's call, since other work uses it).
 - **DocILE must never be distributed.** Added 2026-12-14. Jon has DocILE access; its agreement forbids distributing the dataset in any way, and that is a central term. In 06:
   - `data/docile/` stays out of git: gitignore it from the first commit.
   - No DocILE documents, OCR text, labels or excerpts go in the repo, its README, examples, eval logs, the blog or screenshots.
@@ -196,15 +196,15 @@ Sample envelopes are in `logs/claude_arm_sonnet*.jsonl`.
 - **GPU over-commit can crash the machine (2026-12-14).**
   - What happened:
     - The first baseline run stalled at 324/500 documents; the system crashed about 24 minutes later.
-    - On the resumed run, Brain++ loaded three Ollama models (`qwen3-vl:4b-instruct`, `qwen3:4b`, `nomic-embed-text`, about 7.1 GB together) while the baseline was running.
+    - On the resumed run, another local app loaded three Ollama models (`qwen3-vl:4b-instruct`, `qwen3:4b`, `nomic-embed-text`, about 7.1 GB together) while the baseline was running.
     - That left the card at 7.85 of 8 GB used, at which point Windows spills GPU memory into system RAM.
   - Why the cap didn't prevent it: the per-process cap is set from the memory that is free at start, so it cannot stop another process loading models afterwards.
   - Rule for 06: run GPU jobs only when Ollama is idle, or with Jon's OK to unload its models, and watch for other processes taking GPU memory.
-  - **The guard never worked until 2026-12-16 16:40.** The chain scripts called `wsl.exe -d Ubuntu -- pkill -f "scripts/(predict_hf|...).py"`. `--` hands the command to bash, which fails on the parentheses, and `2>/dev/null` hid the error. Every "GUARD: stopping" line before then was logged but nothing was killed: at 16:28 run 4's predictions kept running alongside Brain++'s `qwen3:4b` (7.65 GB used) and finished at 16:35. Fixed by calling `wsl.exe -d Ubuntu -e pkill` (no shell), tested against a dummy WSL process, and a failed pkill is now logged. For 06, the guard needs a test that it actually stops a process, not just that it logs.
-- **Smart App Control blocks torch's CUDA libraries (2026-12-15).**
-  - Windows Smart App Control is on (enforce mode). At 00:49 it blocked `torch\lib\c10_cuda.dll` in the spike's `.venv` (Code Integrity events 3033/3077), so torch can no longer use CUDA. The same files loaded on 2026-12-13 and 2026-12-14.
+  - **The guard never worked until 2026-12-16 16:40.** The chain scripts called `wsl.exe -d Ubuntu -- pkill -f "scripts/(predict_hf|...).py"`. `--` hands the command to bash, which fails on the parentheses, and `2>/dev/null` hid the error. Every "GUARD: stopping" line before then was logged but nothing was killed: at 16:28 run 4's predictions kept running alongside the other app's `qwen3:4b` (7.65 GB used) and finished at 16:35. Fixed by calling `wsl.exe -d Ubuntu -e pkill` (no shell), tested against a dummy WSL process, and a failed pkill is now logged. For 06, the guard needs a test that it actually stops a process, not just that it logs.
+- **Windows can block torch's CUDA libraries (2026-12-15).**
+  - A Windows application-control policy started blocking `torch\lib\c10_cuda.dll`, so torch could no longer use CUDA on Windows. The same files had loaded on 2026-12-13 and 2026-12-14.
   - Effect: no local GPU inference or training on Windows until this is resolved. The baseline stopped at 444/500 documents.
-  - Options: run the GPU work inside WSL2 or a Docker container (Linux binaries, Smart App Control stays on), or Jon turns Smart App Control off (Windows doesn't let it be turned back on without a reset). Changing the setting is Jon's call.
+  - Fix: run the GPU work on Linux binaries, in WSL2 or a Docker container, and leave the Windows policy alone.
   - Chosen: WSL2 (Ubuntu 26.04, already installed). `uv` installed there; the environment lives on the Linux side (`UV_PROJECT_ENVIRONMENT=$HOME/venvs/fine-tune-spike`) and is built from the same `uv.lock`; `triton-windows` is now Windows-only. Qwen3-4B copied into the Ubuntu Hugging Face cache. Verified: torch 2.14.1+cu130 sees the GPU, 22 tests pass, the baseline's last 56 documents ran there. 06 should plan on Linux (WSL2) for GPU work from the start.
 - **Budget assumption.** The 6.5 GiB cap assumes about 1.3 GB for the desktop with Ollama unloaded. The desktop alone measured 273 MiB, so there is some headroom.
 
@@ -303,7 +303,7 @@ Labelling rules this suggests:
 ### Baseline: untuned Qwen3-4B-Instruct-2507 on DocILE val (2026-12-15)
 
 - Setup: NF4 4-bit, greedy, `scripts/predict_hf.py`, prompt from `invoice_extract.SYSTEM_PROMPT`. Scored with `scripts/score.py`; result in `logs/score_baseline_qwen3-4b.json`.
-- Run history: 324 documents, then a crash (GPU over-commit); 120 more on Windows; the last 56 (the longest) in WSL2 after Smart App Control blocked torch on Windows (peak 6.14 GiB reserved, 0.32 docs/s).
+- Run history: 324 documents, then a crash (GPU over-commit); 120 more on Windows; the last 56 (the longest) in WSL2 after Windows blocked torch's CUDA libraries (peak 6.14 GiB reserved, 0.32 docs/s).
 - Valid JSON 99.8%. **All five fields right: 12.0%** — the number fine-tuning has to beat.
 
 | Field | Correct | Wrong | Missed | Invented | Invalid |
@@ -381,7 +381,7 @@ A pipeline check of every cell in the 06 comparison, at 10 invoices each. With 1
   - DocILE dev: 5 unseen-layout + 5 seen-layout documents.
   - DocILE val: 10 at random.
   - 03 shared: 10 `heldout_template` invoices from `invoice-processing/.cache/v1-full`, one per clarity × scan cell plus one, covering 7 of the 8 held-out templates.
-- **OCR for 03:** DocTR (`ocr_predictor(pretrained=True)`, the call DocILE's own wrapper makes) on the PDFs, in WSL on the GPU. That downloaded `fast_base` and `crnn_vgg16_bn`, about 130 MB, to `/root/.cache/doctr`. DocTR 1.2's default detector may not be the one DocILE's OCR used in 2023; check before the final run.
+- **OCR for 03:** DocTR (`ocr_predictor(pretrained=True)`, the call DocILE's own wrapper makes) on the PDFs, in WSL on the GPU. That downloaded `fast_base` and `crnn_vgg16_bn`, about 130 MB, to DocTR's cache. DocTR 1.2's default detector may not be the one DocILE's OCR used in 2023; check before the final run.
 - **Arms:**
   - untuned and fine-tuned (`run1/adapter`, epoch 2) via `scripts/pilot_run.sh`;
   - Claude via `scripts/pilot_claude.py`: `claude -p`, Sonnet (resolved to `claude-sonnet-5-5`), the same system prompt and OCR text, no schema. It refuses to run on anything but 03's `inv-` ids.
@@ -655,7 +655,7 @@ On the vendor-disjoint 115: rules 60.9%, run 6 97.4%, Claude 98.3%.
 
 ## Recommendation for 06's model size
 
-**Go: Qwen3-4B-Instruct-2507**, the same family and size as Brain++'s `qwen3:4b` (Ollama's tag is the 2507 refresh, with a 262K context). Use the instruct variant, not thinking, for extraction.
+**Go: Qwen3-4B-Instruct-2507**, the same family and size as Ollama's `qwen3:4b` (that tag is the 2507 refresh, with a 262K context). Use the instruct variant, not thinking, for extraction.
 - Plain stack: fits up to 1024 tokens. That's enough if invoice prompt + JSON stays under ~1K tokens. Check 03's token lengths first.
 - **Adjust:** add Liger fused cross-entropy (+`triton-windows`) as the default. 4096 tokens fit with ~1.4 GB spare, at no cost in speed at 1024.
 - Fallback: Qwen3-1.7B if the cascade needs a faster local model. It trains about 2× faster.

@@ -3,7 +3,7 @@
 Source: `reports/Fine tuning small LLMs learning guide.md`. All content kept; nothing invented except the self-check questions, which are drawn from each chapter's own text.
 
 ## Brief
-- **Kind:** mini textbook / study guide. **Reader:** Jon, an I/O psychologist turned AI engineer, studying fine-tuning after his Qwen3-4B invoice project.
+- **Kind:** mini textbook / study guide. **Reader:** someone studying fine-tuning after a first project (here, the Qwen3-4B invoice spike).
 - **Use:** read through once in order, then look up a rule of thumb or a resource; likely read on screen, sometimes printed.
 - **First ten minutes:** knows the three spine resources and the chapter path, and can find the runbook.
 
@@ -11,7 +11,7 @@ Source: `reports/Fine tuning small LLMs learning guide.md`. All content kept; no
 Title page, a short "how to use this book" page, contents. Reason: it's a kept study book read in chapters and returned to, so a title page and contents earn their place; chapter openers are plain (number, title, one-line lede), no graphics.
 
 ## Trim and type
-- **US Letter, 8.5 × 11 in** (Jon prints at home on letter paper): text block 6 in wide, inner margin 1.1 in for binding or hole-punching, outer 1.4 in; 11 pt body with generous leading so the long line stays readable.
+- **US Letter, 8.5 × 11 in**: text block 6 in wide, inner margin 1.1 in for binding or hole-punching, outer 1.4 in; 11 pt body with generous leading so the long line stays readable.
 - Body: TeX Gyre Pagella (Palatino-style serif) via LuaLaTeX + `microtype`; code and tool names in a monospace; headings in the same serif, bold.
 - Ink: black, three grays, one dark blue accent used only with a label or rule, so everything prints in black.
 

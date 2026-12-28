@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run 2: finish the untuned check on column-layout dev, then train run 2.
 # Run from Git Bash in the spike folder. A guard loop stops both if Ollama loads a model,
-# because sharing the 8 GB card with Brain++ crashed the machine before.
+# because sharing the 8 GB card with another local app crashed the machine before.
 set -u
 LOG=logs/run2_chain.log
 wsl() { MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu -- bash scripts/wsl_run.sh "$@" 2>&1 | tr -d '\0'; return "${PIPESTATUS[0]}"; }

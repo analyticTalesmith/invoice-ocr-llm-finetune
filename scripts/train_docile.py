@@ -2,7 +2,7 @@
 
 Up to 4 epochs on a cosine schedule; stops after the first epoch that doesn't lower dev loss.
 
-Runs in WSL2 (scripts/wsl_run.sh): Smart App Control blocks torch's CUDA libraries on Windows.
+Runs in WSL2 (scripts/wsl_run.sh): Windows application control can block torch's CUDA libraries.
 Logs only losses, learning rate, timing and memory; never document content.
 
 Data: data/docile/derived/train_fit.jsonl (training) and dev.jsonl (dev loss), from
