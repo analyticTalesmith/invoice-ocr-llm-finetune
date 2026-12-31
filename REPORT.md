@@ -653,6 +653,87 @@ On the vendor-disjoint 115: rules 60.9%, run 6 97.4%, Claude 98.3%.
 - **The vendor is what rules can't do.** 90 of their 105 vendor misses are names wrapped onto two lines on typical-06/07/08, cut to the first line; the rest are monogram-only invoices and other text. This is the same failure run 3 had, and what run 5's training fixed.
 - **So the model's job is the unlabelled, layout-dependent field.** Labelled fields are nearly solved by rules once the text is in reading order; the fine-tune's gain over rules (+35.5 points, +30.2 to +40.9) is mostly vendor names and totals without a clear label.
 
+### Pilot on 30 real invoices (2026-12-28)
+
+**Set.** 20 invoices from Florida community development district meeting packets (one per vendor, drawn at random from 37) and 10 from the FCC's public files (one per TV station). All TV invoices come from the same billing software. The invoices stay on one machine. Rules filled in first guesses, a person checked every label, and accepted vendor variants were fixed before any model was scored. Bank numbers, emails, phone numbers and staff names were removed, and every arm read the same layout-tree text.
+
+| Four fields right | All 30 (95% interval) | District (20) | TV (10) | Without total (30) |
+|---|---|---|---|---|
+| Rules, no model | 6 (10-37%) | 5 | 1 | - |
+| Untuned 4B | 12 (25-58%) | 11 | 1 | 16 |
+| Run 5 | 20 (49-81%) | 16 | 4 | 26 |
+| Claude Sonnet 5.5 | 25 (66-93%) | 17 | 8 | 26 |
+
+Paired: run 5 beats untuned 9 to 1 (p = 0.02). Claude beats run 5 5 to 0 (p = 0.06), too few invoices to settle.
+
+**Net or gross.** Five of run 5's ten misses are TV invoices where it gave the gross total and the label is the net amount due. Run 5 did what it was trained to do: DocILE's `total` is `amount_total_gross`. The prompt says only "total", so this is a definition the models were never given, not a reading error. Claude chose net on 9 of 10. If gross were also accepted, run 5 would score 25 and Claude 26; that was worked out after seeing the answers, so it isn't the result.
+
+**Other misses.**
+- Garbled handwriting (`cdd-01`, `cdd-10`): run 5 wrote plausible but wrong dates (2021-12-26, 2023-06-26), and Claude copied the garble or left it blank. A made-up date is harder to catch in review.
+- Run 5 also misread one clear date, left one law firm's name blank and gave 0.00 for one TV total.
+- Claude: one vendor differs only in spacing, one includes logo text, one total is gross.
+
+**First run discarded.** `predict_hf.py` always dropped the last message, which in earlier sets was the answer. These rows carry no answer, so it dropped the invoice and both local models returned all nulls. It now drops only an assistant message (`tests/test_predict_prompt.py`). Earlier sets all end with an answer and are unaffected.
+
+**What it doesn't show.** 30 invoices, one state's service vendors, one TV billing system, mostly single pages.
+
+### Pilot, second wording: gross total and amount due (2026-12-28)
+
+Same 30 invoices, same redacted text. The prompt now asks for `gross_total` and `amount_due` separately and defines each (`scripts/real_pilot_both.py`). The wording was written once, after seeing the first run's errors, so this is a development result, not a test. No model was retrained.
+
+| All five fields right (vendor, number, date, both amounts) | All 30 | District (20) | TV (10) | Gross total | Amount due |
+|---|---|---|---|---|---|
+| Untuned 4B | 16 | 11 | 5 | 26 | 28 |
+| Run 5 | 25 | 15 | 10 | 29 | 29 |
+| Claude Sonnet 5.5 | 25 | 17 | 8 | 29 | 29 |
+
+- Paired: run 5 and Claude each win 3 (p = 1.0); run 5 beats untuned 11 to 2 (p = 0.02).
+- Every model got both amounts right on all 10 TV invoices. The first run's gross/net errors came from the undefined field.
+- Run 5 filled two fields it was never trained on. It lost one district vendor it had right before (`cdd-05`).
+- Still wrong for run 5: two made-up dates on garbled handwriting, one misread date, two blank vendors, and one invoice whose amounts OCR lost. Clearer amounts don't touch these.
+- DocILE labels both amounts on 4,777 of its 5,180 training documents, and they differ on 1,130, so retraining on both stays possible if a fresh set shows a need.
+
+### Final test on 60 new real invoices (2026-12-29)
+
+**Set.** 52 invoices from new district packets, every usable new vendor found and none from the pilot, plus 8 TV invoices from stations not in the pilot. 61 were labelled by a person and one was marked unusable. Labels, accepted vendor names, prompt and redacted text were all fixed before any model ran. The prompt is the pilot's second wording, unchanged. All 60 Claude calls succeeded.
+
+| All five fields right | All 60 (95% interval) | District (52) | TV (8) | Vendor | Number | Date | Gross | Due |
+|---|---|---|---|---|---|---|---|---|
+| Untuned 4B | 42 (57-80%) | 35 | 7 | 51 | 57 | 60 | 53 | 57 |
+| Run 5 | 44 (61-83%) | 38 | 6 | 48 | 56 | 58 | 58 | 58 |
+| Claude Sonnet 5.5 | 57 (86-98%) | 49 | 8 | 57 | 60 | 60 | 60 | 60 |
+
+- **Claude is clearly ahead of run 5:** 13 to 0 (p = 0.0002). The pilot's 25-25 tie did not hold up.
+- **Fine-tuning shows no detectable gain over the untuned model:** 8 to 6 (p = 0.79). The pilot's 11 to 2 did not hold up either.
+- **Vendor names are the main gap.** Run 5 misses 12. It left 4 blank that it read (`test-14`, `-26`, `-37`, `-42`); neither other model left any blank. It also named the customer once (`test-21`). It got 8 vendors wrong that the untuned model got right. I first suspected DocILE's blank vendor labels; the stage check below doesn't support that.
+- **Amounts lean run 5's way:** gross total 58 against 53 for untuned (6 to 1, p = 0.13).
+- **One failure is memory, not reading.** Run 5 ran out of GPU memory on `test-59`, the longest invoice (6 pages), and again when retried alone. It counts as wrong. Without that invoice: untuned 41, run 5 44, Claude 56 of 59.
+- **Strict spelling doesn't explain it.** Accepting five near-miss spellings for every model, picked after seeing the answers: untuned 44, run 5 47, Claude 58; Claude against run 5 is still 11 to 0 (p = 0.001).
+- **All three of Claude's misses are vendor names OCR garbled or lost.** Claude read text only; it was not tested on the page images.
+- **Date check:** no model gave a wrong date here (run 5 left one blank), so it had nothing to catch. It raised no false alarms.
+
+**What it doesn't show.** One state's service and utility vendors, few handwritten invoices, and 7 of the 8 TV invoices appear to share the pilot's billing system. Only the TV invoices have two different amounts.
+
+### Which training stage hurt? (2026-12-29)
+
+Runs 1, 3 and 6 on the same 60 real invoices, prompt and text. **Diagnosis only:** the 60 had already been studied, so these are not new test scores.
+
+| All five fields right of 60 | All | All but vendor | Vendor | Vendors left blank |
+|---|---|---|---|---|
+| Untuned 4B | 42 | 48 | 51 | 0 |
+| Run 1 (DocILE only) | 48 | 56 | 50 | 1 |
+| Run 3 (+ synthetic, column text) | 46 | 54 | 50 | 5 |
+| Run 5 (+ synthetic, layout-tree text, wrapped names) | 44 | 54 | 48 | 4 |
+| Run 6 (run 5's recipe, fewer vendors) | 45 | 53 | 49 | 1 |
+
+"Left blank" leaves out `test-59`, where every fine-tuned model ran out of memory and the untuned one didn't.
+
+- **No stage clearly broke vendor names.** All five models get 48 to 51. Each fine-tune fixes some names and breaks others.
+- **DocILE's blank labels aren't the obvious cause.** 651 of its 5,125 training documents have no vendor label, but run 1, trained only on those, left one name blank. More blanks appear after the synthetic stage in runs 3 and 5, though not in run 6. 14 of the 432 synthetic training invoices (9 of run 6's 258) have a blank vendor, so that doesn't explain the difference either.
+- **The synthetic stage didn't help on real invoices.** It added 16 points on the synthetic set (82.4% to 98.7%). Here, runs 3, 5 and 6 are 2 to 4 invoices below run 1, too few to call a loss (run 5 against run 1: 2 to 6, p = 0.29).
+- **DocILE may have helped with everything except names,** 56 against 48. That is 9 to 1 (p = 0.02), but it's one of many comparisons made after the fact, so treat it as a lead. Overall run 1 beats the untuned model 10 to 4, which could be chance (p = 0.18).
+- **Mistakes a new generator should cover:** the customer named as the vendor (`test-21`, `-25`), extra text joined to the name (`-14`, `-17`, `-61`), a logo OCR garbled (`-37`, `-52`), a partner brand (`-50`), and an account number given as the invoice number (`-06`, `-25`).
+
 ## Recommendation for 06's model size
 
 **Go: Qwen3-4B-Instruct-2507**, the same family and size as Ollama's `qwen3:4b` (that tag is the 2507 refresh, with a 262K context). Use the instruct variant, not thinking, for extraction.
@@ -669,3 +750,204 @@ On the vendor-disjoint 115: rules 60.9%, run 6 97.4%, Claude 98.3%.
 - `tools/llama.cpp/`: shallow clone, used only for `convert_hf_to_gguf.py`
 - Ollama model `spike-qwen3-1.7b-toy:q8_0` (1.8 GB, toy). Remove when done: `ollama rm spike-qwen3-1.7b-toy:q8_0`
 - Hugging Face cache: Qwen3-1.7B, Qwen3-4B-Instruct-2507 and Qwen3-8B (about 27 GB in `~/.cache/huggingface/hub`). The 8B can be deleted; 06 doesn't need it.
+
+## Part 2 preparation: a "needs human review" check (2026-12-29)
+
+**Rule:** a field goes to a person when it is blank or its value isn't printed in the invoice text (`scripts/review_check.py`). Measured on answers already saved for the 90 real invoices (30 pilot, 60 final test). The rule was written after those invoices had been studied, so these are development figures, not a test.
+
+| 90 real invoices | Sent to a person | Wrong invoices caught | Wrong invoices missed | Right among those not sent |
+|---|---|---|---|---|
+| Untuned 4B | 14 | 12 of 32 | 20 | 56 of 76 (74%) |
+| Run 5 | 18 | 15 of 21 | 6 | 66 of 72 (92%) |
+| Claude Sonnet 5.5 | 8 | 4 of 8 | 4 | 78 of 82 (95%) |
+
+- Fine-tuning's clearest gain here is in mistakes that can be caught: run 5's are mostly blanks or text that isn't on the page, while the untuned model's are mostly a wrong name that is on the page.
+- "Caught" means at least one field on a wrong invoice was flagged. On an invoice with several wrong fields, a person looking only at the flagged one could miss another.
+- What still gets through is mostly vendor names: 19 for the untuned model, 5 for run 5 and 5 for Claude.
+- Invoices that genuinely have no number are flagged too.
+
+## Part 2 preparation: realism check on 200 new synthetic invoices (2026-12-29)
+
+**Question:** does the untuned model make the same kinds of mistakes on the new generator's invoices as on real ones? Same prompt and scorer, local GPU, seeds 5000-5199. The 90 real invoices had already been studied.
+
+| Untuned 4B, share of invoices | 90 real | 200 synthetic |
+|---|---|---|
+| All five fields right | 58 (64%) | 104 (52%), p = 0.055 |
+| Vendor: a different name (customer, agency, garbled text) | 13% | 13% |
+| Vendor: right name with words added or missing | 6% | 8% |
+| Invoice number wrong | 7% | 10% |
+| Date wrong | 2% | 4% |
+| Gross total left blank | 8% | 14% |
+| Gross total is another amount | 3% | 5% |
+| Amount due left blank | 6% | 1% |
+
+- **Mostly passes:** the main mistakes match in kind, and wrong vendor names match in rate. The synthetic set looks somewhat harder.
+- **TV invoices don't match:** on real ones the model names the ad agency as the vendor (5 of 18). It never did on the 23 synthetic ones.
+- **Professional letters are the hardest synthetic kind** (6 of 27 right).
+- **Answer key corrected after the first scoring:** station owners printed under the station name now count as fair vendors, as they did on a real invoice. That changed 10 answer keys and moved the score from 99 to 104.
+- Most dates scored as lost had stray punctuation added by OCR, such as "MARCH: 23, 2026".
+
+### Recheck after fixing the generator (fresh 200, seeds 6000-6199): fails one of five marks
+
+Changes: the ad agency made as visible as the station, some handwritten amounts, fewer single totals labelled "Amount Due", firm types on professional letters. The pass marks were set before the run.
+
+| Untuned 4B | Pass mark | 90 real | Recheck | Met |
+|---|---|---|---|---|
+| All five fields right | 54-74% | 64% | 52% (103) | **No** |
+| Vendor: a different name | 8-19% | 13% | 14% | Yes |
+| Gross total left blank | at most 12% | 8% | 9.5% | Yes |
+| Amount due left blank | at least 2% | 6% | 4.5% | Yes |
+| TV agency named as the vendor | at least once | 5 of 18 | 3 of 31 | Yes |
+
+**Why it scored low (found afterwards):** OCR lost at least one answer on 30 of the 200 (15%), against 4 of the 90 real ones (4%). Four fonts whose digits vary in height (Corbel, Georgia, Candara, Constantia) are the clearest cause: they lost an answer on 24 of 92 invoices across both sets, against 27 of 308 for all other fonts. In those fonts OCR often reads "5,393.65" as "5,393-65", which happens on none of the real invoices. Faxed and poor scans were also hard: 36 of 95 fully right across both sets. With OCR losses left out, the model gets 59% right on the recheck and 67% on the real set.
+
+The 2,200 training invoices were not generated.
+
+### Second recheck (fresh 200, seeds 8000-8199): misses the same mark
+
+Changes: the four misread fonts dropped, and faxed or poor scans cut from 25% to 12% of pages. Same five pass marks.
+
+| Untuned 4B | Pass mark | 90 real | Second recheck | Met |
+|---|---|---|---|---|
+| All five fields right | 54-74% | 64% | 50% (100) | **No** |
+| Vendor: a different name | 8-19% | 13% | 14.5% | Yes |
+| Gross total left blank | at most 12% | 8% | 12.0% | Yes, just |
+| Amount due left blank | at least 2% | 6% | 3.0% | Yes |
+| TV agency named as the vendor | at least once | 5 of 18 | 6 of 26 | Yes |
+
+- **The OCR explanation was not enough.** The two changes didn't raise the score, and with OCR losses left out the model still gets only 55% here, against 67% on the real set.
+- **The three sets agree:** 104, 103 and 100 of 200. The generator is consistently harder for the untuned model than the real invoices are.
+- **Ordinary invoices carry the gap:** leaving out TV and utility bills, 78 of 146 (53%) are right, against 43 of 65 real ones (66%). Utility bills are hard in both (7 of 28 synthetic, 3 of 7 real; the real ones were picked out by keyword).
+
+Tuning of the realism check stopped here, as agreed beforehand. The 2,200 invoices were not generated.
+
+### Decision: generate the training set despite the missed mark (2026-12-30)
+
+Jon chose to go ahead after two rechecks missed the "all five fields right" mark. The mistakes match real ones in kind, and the real question is whether training on these invoices helps on the 90 real ones (untuned 58, run 5 69). If the trained model doesn't beat 58, the generator wasn't good enough.
+
+**Changed after the last recheck:** names were built from 50 surnames, 38 towns, 12 streets and 48 kinds of work, so each surname would have appeared on 31-60 of 2,000 invoices. Jon suggested Faker. Surnames (800), first names (400) and streets (600) now come from it with a fixed seed, town names are 700 new combinations, and there are 29 trades with many more line items. Faker's company names, phone numbers and web addresses are not used. The realism check has not been rerun on this version.
+
+### Part 2 training set (2026-12-30)
+
+2,000 training invoices (seeds 20000-21999) and 200 for choosing the checkpoint (seeds 40000-40199), local only.
+
+| | Training | Checking |
+|---|---|---|
+| Rendered | 2,000 | 200 |
+| Left out: over 4,096 tokens, so the answer would be cut off | 123 | 17 |
+| Left out: extra blank vendors (2% cap) | 34 | 0 |
+| **Rows** | **1,843** | **183** |
+
+- The training rows name 1,793 different vendors, and none matches a labelled vendor on the 90 real invoices. One checking vendor also appears in training.
+- Nearly all the left-out long invoices are TV schedules, so the longest TV invoices are not practised.
+- Median length is 1,042 characters (real 1,193), and the longest tenth starts at 2,798 (real 9,018).
+
+### Part 2, round 1: both new models on the 90 studied real invoices (2026-12-30)
+
+Model A: original Qwen3-4B trained on the 1,843 synthetic invoices (lr 2e-4). Model B: the same data on top of run 1's DocILE adapter (lr 1e-4). Both stopped after epoch 3 and kept epoch 2 (dev loss 0.0088 and 0.0083). About 80 minutes each.
+
+| All five fields right | All 90 | Pilot (30) | Later test (60) | District (72) | TV (18) | Vendor right |
+|---|---|---|---|---|---|---|
+| Untuned | 58 | 16 | 42 | 46 | 12 | 71 |
+| Run 1 (DocILE only) | 74 | 25 | 49 | 57 | 17 | 78 |
+| Run 5 (part 1's best) | 70 | 25 | 45 | 53 | 17 | 77 |
+| **Model A** | **80** | 25 | 55 | 63 | 17 | 84 |
+| **Model B** | **81** | 27 | 54 | 63 | 18 | 86 |
+| Claude Sonnet 5.5 | 82 | 25 | 57 | 66 | 16 | 84 |
+
+Paired wins: A 25-3 untuned (p < 0.001), B 23-0 untuned (p < 0.001), A 14-4 run 5 (p = 0.03), B 13-2 run 5 (p = 0.007), B 8-1 run 1 (p = 0.04), B 3-2 A (p = 1.0), Claude 6-4 A (p = 0.75), Claude 5-4 B (p = 1.0). P-values are not corrected for the number of comparisons.
+
+Review check (blank or unprinted answers go to a person):
+
+| | Sent | Wrong caught | Wrong missed |
+|---|---|---|---|
+| Untuned | 14 | 12 of 32 | 20 |
+| Run 5 | 17 | 14 of 20 | 6 |
+| Model A | 11 | 5 of 10 | 5 |
+| Model B | 11 | 6 of 9 | 3 |
+| Claude | 8 | 4 of 8 | 4 |
+
+**Not a final score.** The generator was designed by studying these 90 invoices, so they favour models A and B. No real invoice number is a training answer, and the only real vendor names found in the training text are chance matches with a Faker surname and a town name; shared wording is generic invoice phrasing and table headings copied in kind (such as the TV "Ad-ID, Rate, Type" columns). The layouts and naming habits were still modelled on this set.
+
+**Long-invoice fix:** `predict_hf.py` now reads a prompt that doesn't fit in memory in pieces. Runs 1 and 5 had scored a blank on `test-59` because of the crash; with the fix both get it right (run 5: 44 to 45 of 60). The original one-shot result, 44 of 60, stays the recorded part 1 score.
+
+### Final test rules, fixed before any invoice was collected (2026-12-30)
+
+- **Frozen:** model A (`a1/checkpoint-232`, sha256 `70d559bca32ee2dc`), model B (`b1/checkpoint-232`, `56f6f6beb2b918ff`), the two-amount prompt, the scoring rules and the review check. No more tuning rounds.
+- **Models:** untuned, A, B, run 5 (for reference) and Claude Sonnet 5.5, each once, on the same redacted OCR text.
+- **Main question:** does model A beat the untuned model on "all five fields right" (paired sign test, p < 0.05), and how far is it behind Claude? Everything else is secondary.
+- **Invoices:** at least 100, mostly from outside Florida, at most one per company, and no company from the 90 already used. From each source file, the first clear invoice from each new company is taken in page order, so easy ones aren't picked.
+- **Labels:** checked by Jon from the page image, starting from the rules baseline's guesses, never a model's. They are fixed before any model runs.
+- **Unusable pages** (not an invoice, or unreadable to a person) are dropped before any model runs, and counted.
+
+## Final test set (collected 2026-12-30, before any model ran)
+
+104 invoices, 145 pages, one per company, from public government meeting packets: 60 Texas (49 from one county), 24 California, 10 Florida, 5 Michigan, 4 Kentucky, 1 Utah. None of the companies is among the 90 invoices used earlier.
+
+Taken as the first clear invoice of each new company in page order. Left out, with reasons recorded: quotes, receipts, statements and pay applications; two law-firm bills about named people; bills from private individuals; one bill with no vendor name on it; and one company sharing its name with an earlier vendor.
+
+Known skew: heavy on engineering, legal and other professional firms billing local government, and on one Texas county, so many share a customer. Few utility bills. The files, labels and text stay on this machine.
+
+Labelling rule for earlier balances, fixed before any model ran: when an invoice adds an old balance and prints one combined figure to pay, both that figure and this invoice's own charge count as the amount due, for every model. Gross total is this invoice's own charge. A side list of other unpaid invoices changes neither.
+
+**Change made before any model ran (2026-12-30): 40 invoices, not at least 100.** Labelling 104 took too long. The set is the first 10 in order, which Jon had already worked through (all from one Texas county), plus 30 drawn at random from the 55 outside that county (seed 20261230) and one more (seed 20261231), drawn because Jon had marked invoice 10 unusable. Invoice 10 looked readable, so it went back to him, and he kept it. That makes 41. The other invoices are unused.
+
+Jon labelled the first 10, and Claude Code suggested fixes to 7 of them. For the other 31 and invoice 10, Claude Code drafted the labels from the page images, without any model's answers, for Jon to check and correct. He changed one of those 32 drafts. Claude Sonnet 5.5 is one of the models tested, so its score may be flattered; the comparison between our model and the untuned one is less exposed. With 40 invoices the test can show a large gap but not a small one, and cannot show a tie with Claude.
+
+## Part 2 final test: model A shows no detectable gain (2026-12-30)
+
+Five models, one run each, on the same redacted OCR text of 41 new real invoices. Answers, models, prompt and scorer were locked first. `scripts/final_test_score.py`; the invoices, labels and answers stay local.
+
+| | All five right | 95% range | Vendor | Number | Date | Gross total | Amount due |
+|---|---|---|---|---|---|---|---|
+| Untuned 4B | 23 (56%) | 41-70% | 33 | 38 | 38 | 35 | 40 |
+| Run 5 (part 1) | 27 (66%) | 51-78% | 31 | 35 | 40 | 40 | 40 |
+| **Model A** (Qwen + new synthetic) | **26 (63%)** | 48-76% | 32 | 35 | 37 | 41 | 41 |
+| **Model B** (DocILE + new synthetic) | **31 (76%)** | 61-86% | 36 | 35 | 39 | 41 | 41 |
+| Claude Sonnet 5.5 | 37 (90%) | 77-96% | 39 | 39 | 40 | 41 | 41 |
+
+| Pair | Only the first right | Only the second right | p |
+|---|---|---|---|
+| **A, untuned (the main question)** | 8 | 5 | **0.58** |
+| Claude, A | 11 | 0 | 0.001 |
+| B, untuned | 10 | 2 | 0.039 |
+| Claude, B | 7 | 1 | 0.070 |
+| B, A | 6 | 1 | 0.125 |
+| A, run 5 | 3 | 4 | 1.0 |
+
+**Against the plan:** this is the row "no detectable gain, but B gains", which the plan said would mean real documents matter more than synthetic ones. The evidence for that is modest: B's gain is one of six comparisons, with no correction, and A against B is not a detectable difference.
+
+- **The 90-invoice result did not carry over.** A scored 80 of 90 there and 63% here. The generator was designed from those 90, which is the likely reason. The pilot's tie with Claude went the same way.
+- **Amounts did carry over.** A and B got both amounts right on all 41; the untuned model missed the gross total on 6.
+- **Vendor and invoice number did not.** A named the customer on 2 invoices, added stray words to the name on 4, and gave the wrong or a differently spaced invoice number on 6.
+- **Review check:** it caught 5 of A's 15 wrong invoices, 2 of B's 10 and none of Claude's 4. It was much more useful on the 90. Most wrong answers here are printed on the page, so the check cannot see them.
+- **Spacing and hyphens:** the locked scorer marks "12345.001-2" wrong against "12345.001 - 2" (invented example). Ignoring punctuation and spacing in vendor and number, chosen after seeing the answers, gives untuned 25, run 5 29, A 28, B 33, Claude 38. No conclusion changes (A against untuned: p = 0.55).
+
+**Limits:** 41 invoices cannot rule out a modest gain for A. Ten come from one Texas county. Claude Code drafted 32 of the labels and suggested fixes to 7 more, which may flatter Claude. One vendor name is garbled in the OCR, so no model could match it.
+
+As the rules say, there is no more tuning against this test.
+
+## Follow-up: does a larger model help? (rule fixed 2026-12-30, before the run)
+
+**Question:** is the limit our training or the 4B model itself? An untrained Qwen3-8B runs once on the 90 studied real invoices, with the same prompt, text, 4-bit setup and scorer as the untrained 4B.
+
+| Untrained 8B, all five fields right | Decision |
+|---|---|
+| 74 of 90 or more (the DocILE-only 4B's score) | Consider one training run on the 8B, if it fits in 8 GB |
+| Below 74 | Stop. At 63-73 it may continue only as a learning exercise |
+
+**Not a pure size comparison:** the 4B is the newer 2507 instruct release, and there is no 8B version of it. Qwen3-8B is the earlier hybrid model, so its thinking mode is switched off to match. These invoices have been studied, so the result can guide a decision but is not a final score. The 41-invoice test is not used.
+
+### Result: the untrained 8B gets 44 of 90, so we stop (2026-12-30)
+
+| Untrained, all five fields right | All 90 | The 80 the 8B could run | Those 80, copied label words removed |
+|---|---|---|---|
+| Qwen3-4B-2507 | 58 | 50 | 51 |
+| **Qwen3-8B** | **44** | 44 | 57 |
+
+- **Below the mark of 74,** so there is no 8B training run.
+- **Memory:** 10 invoices, all TV, ran out of memory and count as wrong. The 6.5 GB cap left no room even when reading in pieces, and training needs more memory than this.
+- **Extra words:** the 8B often copies the label with the value ("Invoice # 12345"), which the scorer counts as wrong. Removing label words from numbers and dates was decided after seeing the answers.
+- **Neither changes the decision:** with label words removed and all 10 failures counted as right, the 8B would reach 67.
+- **8B against 4B on the 80 it could run:** 9 to 15 as scored (p = 0.31), and 12 to 6 with label words removed (p = 0.24). Neither is a detectable difference.
+- **What this doesn't show:** how a trained 8B would do. Training fixes habits like copied labels, so an untrained score may undersell it. The 8B is also an older release than the 4B.
