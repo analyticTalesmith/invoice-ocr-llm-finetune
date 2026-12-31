@@ -1,10 +1,11 @@
-"""Claude arm on the shared pilot set (03's synthetic invoices only, never DocILE).
+"""Claude arm on the shared sets (03's synthetic invoices, or public ones with private details removed; never DocILE).
 
 Same system prompt and OCR text as the local models, through `claude -p` on the subscription.
 usage: python scripts/pilot_claude.py [MODEL] [SET]   (default sonnet, pilot)
   pilot:   data/pilot/shared.jsonl     -> data/pilot/preds_pilot_shared_claude.jsonl, logs/pilot_claude_envelopes.jsonl
   heldout: data/heldout/heldout.jsonl  -> data/heldout/preds_heldout_claude.jsonl, logs/heldout_claude_envelopes.jsonl
   heldout_tree: data/heldout/heldout_v3.jsonl (layout-tree text) -> data/heldout/preds_heldout_claude_tree.jsonl
+  real:    data/real_pilot/pilot.jsonl (public invoices redacted by real_pilot_build.py) -> data/real_pilot/preds_claude.jsonl
 Resumes: ids already in the predictions file are skipped.
 """
 import json
@@ -22,10 +23,18 @@ IN, PREDS, ENVELOPES = {
     "heldout": ("data/heldout/heldout.jsonl", "data/heldout/preds_heldout_claude.jsonl", "logs/heldout_claude_envelopes.jsonl"),
     "heldout_tree": ("data/heldout/heldout_v3.jsonl", "data/heldout/preds_heldout_claude_tree.jsonl",
                      "logs/heldout_claude_tree_envelopes.jsonl"),
+    "real": ("data/real_pilot/pilot.jsonl", "data/real_pilot/preds_claude.jsonl", "data/real_pilot/claude_envelopes.jsonl"),
+    "real_both": ("data/real_pilot/pilot_both.jsonl", "data/real_pilot/preds_both_claude.jsonl",
+                  "data/real_pilot/claude_both_envelopes.jsonl"),
+    "real_test": ("data/real_test/pilot_both.jsonl", "data/real_test/preds_both_claude.jsonl",
+                  "data/real_test/claude_both_envelopes.jsonl"),
+    "real_final": ("data/final_test/pilot_both.jsonl", "data/final_test/preds_both_claude.jsonl",
+                   "data/final_test/claude_both_envelopes.jsonl"),
 }[SET]
+ALLOWED_IDS = ("cdd-", "fcc-", "test-", "final-") if SET.startswith("real") else ("inv-",)
 rows = [json.loads(line) for line in open(ROOT / IN, encoding="utf-8")]
-if any(not r["id"].startswith("inv-") for r in rows):
-    sys.exit("refusing: the shared set must contain only 03's synthetic invoices")
+if any(not r["id"].startswith(ALLOWED_IDS) for r in rows):
+    sys.exit("refusing: this set must contain only 03's synthetic invoices, or the redacted public ones for 'real'")
 
 neutral_cwd = tempfile.mkdtemp()  # no CLAUDE.md, no project settings
 done = set()

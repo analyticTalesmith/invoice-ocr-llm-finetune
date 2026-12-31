@@ -17,6 +17,7 @@ dependencies = [
   "sentencepiece>=0.2.3",
   "docile-benchmark[ocr]>=0.3.4",
   "torchvision==0.29.1",
+  "faker",
 ]
 
 [tool.uv.sources]
